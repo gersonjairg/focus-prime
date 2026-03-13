@@ -15,6 +15,7 @@ export interface ExportOptions {
   endDate: string;
   includeMeals: boolean;
   includeCheckups: boolean;
+  includeWorkouts: boolean;
   includePhotos: boolean;
   includeIngredients: boolean;
 }
@@ -27,6 +28,7 @@ export default function ExportModal({ isOpen, onClose, onExport }: ExportModalPr
   const [endDate, setEndDate] = useState(format(today, "yyyy-MM-dd"));
   const [includeMeals, setIncludeMeals] = useState(true);
   const [includeCheckups, setIncludeCheckups] = useState(true);
+  const [includeWorkouts, setIncludeWorkouts] = useState(true);
   const [includePhotos, setIncludePhotos] = useState(true);
   const [includeIngredients, setIncludeIngredients] = useState(true);
 
@@ -58,6 +60,7 @@ export default function ExportModal({ isOpen, onClose, onExport }: ExportModalPr
       endDate,
       includeMeals,
       includeCheckups,
+      includeWorkouts,
       includePhotos,
       includeIngredients,
     });
@@ -186,6 +189,16 @@ export default function ExportModal({ isOpen, onClose, onExport }: ExportModalPr
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
+                  checked={includeWorkouts}
+                  onChange={(e) => setIncludeWorkouts(e.target.checked)}
+                  className="w-5 h-5 rounded border-[#2a2a2a] bg-[#232323] text-[#10b981] focus:ring-2 focus:ring-[#10b981] focus:ring-offset-0"
+                />
+                <span className="text-white">Entrenamientos</span>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
                   checked={includePhotos}
                   onChange={(e) => setIncludePhotos(e.target.checked)}
                   className="w-5 h-5 rounded border-[#2a2a2a] bg-[#232323] text-[#10b981] focus:ring-2 focus:ring-[#10b981] focus:ring-offset-0"
@@ -229,7 +242,7 @@ export default function ExportModal({ isOpen, onClose, onExport }: ExportModalPr
             </button>
             <button
               onClick={handleExport}
-              disabled={!includeMeals && !includeCheckups}
+              disabled={!includeMeals && !includeCheckups && !includeWorkouts}
               className="flex-1 px-6 py-3 bg-[#10b981] text-white rounded-xl font-medium hover:bg-[#34d399] disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

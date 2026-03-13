@@ -9,9 +9,11 @@ import MealCard from "@/components/meals/MealCard";
 import ProfileForm from "@/components/profile/ProfileForm";
 import CheckupModal from "@/components/checkups/CheckupModal";
 import CheckupsList from "@/components/checkups/CheckupsList";
+import WorkoutModal from "@/components/workouts/WorkoutModal";
+import WorkoutsList from "@/components/workouts/WorkoutsList";
 import DaySelector from "@/components/DaySelector";
 import ExportModal, { ExportOptions } from "@/components/ExportModal";
-import { Meal, Checkup } from "@/types";
+import { Meal, Checkup, Workout } from "@/types";
 import { useAuthFetch } from "@/lib/hooks/useAuthFetch";
 import { ImageCache } from "@/lib/utils/imageCache";
 import { generateMealsPDF } from "@/lib/utils/pdfGenerator";
@@ -23,9 +25,9 @@ function HomeContent() {
   const hasFetchedRef = useRef(false);
   const authFetch = useAuthFetch();
 
-  const [activeTab, setActiveTab] = useState<"home" | "checkups" | "profile">(() => {
+  const [activeTab, setActiveTab] = useState<"home" | "workouts" | "checkups" | "profile">(() => {
     const tab = searchParams.get("tab");
-    return (tab === "checkups" || tab === "profile" || tab === "home") ? tab : "home";
+    return (tab === "checkups" || tab === "profile" || tab === "home" || tab === "workouts") ? tab : "home";
   });
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
@@ -36,15 +38,22 @@ function HomeContent() {
     return now;
   });
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [streak, setStreak] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCheckupModalOpen, setIsCheckupModalOpen] = useState(false);
+  const [isWorkoutModalOpen, setIsWorkoutModalOpen] = useState(false);
   const [mealToEdit, setMealToEdit] = useState<Meal | undefined>();
   const [checkupToEdit, setCheckupToEdit] = useState<any | undefined>();
+  const [workoutToEdit, setWorkoutToEdit] = useState<Workout | undefined>();
   const [loading, setLoading] = useState(true);
   const [checkupsRefresh, setCheckupsRefresh] = useState(0);
+  const [workoutsRefresh, setWorkoutsRefresh] = useState(0);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
+  const now = new Date();
+  const [startOfRange, setStartOfRange] = useState(now);
+  const [endOfRange, setEndOfRange] = useState(now);
 
   useEffect(() => {
     if (session && !hasFetchedRef.current) {
@@ -117,7 +126,37 @@ function HomeContent() {
     }
   };
 
+  // Update range when selectedDate changes
+  useEffect(() => {
+    setStartOfRange(selectedDate);
+    setEndOfRange(selectedDate);
+  }, [selectedDate]);
+
+  const fetchWorkoutsForRange = async (startDate: Date, endDate: Date) => {
+    try {
+      const formatDate = (date: Date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
+
+      const url = `/api/workouts?startDate=${formatDate(startDate)}&endDate=${formatDate(endDate)}`;
+      const res = await authFetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        setWorkouts(data);
+      }
+    } catch (error) {
+      console.error("Error fetching workouts:", error);
+    }
+  };
+
   const handleRangeChange = (startDate: Date, endDate: Date) => {
+    // Guardar el rango para usar en workouts
+    setStartOfRange(startDate);
+    setEndOfRange(endDate);
+
     // Agregar un margen de 7 días antes y después para tener más contexto
     const expandedStart = new Date(startDate);
     expandedStart.setDate(expandedStart.getDate() - 7);
@@ -126,6 +165,7 @@ function HomeContent() {
     expandedEnd.setDate(expandedEnd.getDate() + 7);
 
     fetchMeals(expandedStart, expandedEnd);
+    fetchWorkoutsForRange(expandedStart, expandedEnd);
   };
 
   const calculateStreak = (mealsData: Meal[]) => {
@@ -192,6 +232,17 @@ function HomeContent() {
     setIsCheckupModalOpen(true);
   };
 
+  const handleWorkoutSuccess = () => {
+    setWorkoutsRefresh(prev => prev + 1);
+    setIsWorkoutModalOpen(false);
+    setWorkoutToEdit(undefined);
+  };
+
+  const handleEditWorkout = (workout: Workout) => {
+    setWorkoutToEdit(workout);
+    setIsWorkoutModalOpen(true);
+  };
+
   const handleExport = async (options: ExportOptions) => {
     setExportLoading(true);
     setIsExportModalOpen(false);
@@ -219,8 +270,17 @@ function HomeContent() {
         }
       }
 
+      // Fetch workouts in date range
+      let workoutsToExport: Workout[] = [];
+      if (options.includeWorkouts) {
+        const res = await authFetch(`/api/workouts?startDate=${options.startDate}&endDate=${options.endDate}`);
+        if (res.ok) {
+          workoutsToExport = await res.json();
+        }
+      }
+
       // Generate PDF
-      await generateMealsPDF(mealsToExport, checkupsToExport, options);
+      await generateMealsPDF(mealsToExport, checkupsToExport, workoutsToExport, options);
     } catch (error) {
       console.error("Error generating PDF:", error);
       alert("Error al generar el PDF. Por favor intenta de nuevo.");
@@ -339,6 +399,30 @@ function HomeContent() {
                 />
               </svg>
               <span className="font-medium">Inicio</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("workouts")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeTab === "workouts"
+                  ? "bg-[#10b981] text-white"
+                  : "text-gray-400 hover:text-white hover:bg-[#232323]"
+              }`}
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
+              </svg>
+              <span className="font-medium">Entrenamientos</span>
             </button>
 
             <button
@@ -470,6 +554,8 @@ function HomeContent() {
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
                 onRangeChange={handleRangeChange}
+                mealsData={meals}
+                workoutsData={workouts}
               />
             </div>
 
@@ -517,6 +603,32 @@ function HomeContent() {
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "workouts" && (
+          <div className="space-y-6">
+            {/* Selector de días */}
+            <div className="md:pt-0 pt-6">
+              <DaySelector
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onRangeChange={handleRangeChange}
+                mealsData={meals}
+                workoutsData={workouts}
+              />
+            </div>
+
+            {/* Lista de entrenamientos o placeholder */}
+            <div className="px-4 md:px-0">
+              <WorkoutsList
+                refresh={workoutsRefresh}
+                onEdit={handleEditWorkout}
+                onAddWorkout={() => setIsWorkoutModalOpen(true)}
+                startDate={format(startOfRange, "yyyy-MM-dd")}
+                endDate={format(endOfRange, "yyyy-MM-dd")}
+              />
             </div>
           </div>
         )}
@@ -584,7 +696,7 @@ function HomeContent() {
 
         {/* Bottom Navigation - Mobile */}
         <nav className="fixed bottom-0 left-0 right-0 bg-[#1a1a1a] border-t border-[#2a2a2a] md:hidden">
-        <div className="grid grid-cols-4 h-16">
+        <div className="grid grid-cols-5 h-16">
           <button
             onClick={() => setActiveTab("home")}
             className={`flex flex-col items-center justify-center gap-1 ${
@@ -605,6 +717,28 @@ function HomeContent() {
               />
             </svg>
             <span className="text-xs font-medium">Inicio</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("workouts")}
+            className={`flex flex-col items-center justify-center gap-1 ${
+              activeTab === "workouts" ? "text-[#10b981]" : "text-gray-500"
+            }`}
+          >
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M13 10V3L4 14h7v7l9-11h-7z"
+              />
+            </svg>
+            <span className="text-xs font-medium">Entrenos</span>
           </button>
 
           <button
@@ -656,6 +790,9 @@ function HomeContent() {
               if (activeTab === "home") {
                 setMealToEdit(undefined);
                 setIsModalOpen(true);
+              } else if (activeTab === "workouts") {
+                setWorkoutToEdit(undefined);
+                setIsWorkoutModalOpen(true);
               } else if (activeTab === "checkups") {
                 setIsCheckupModalOpen(true);
               }
@@ -703,6 +840,17 @@ function HomeContent() {
         onSuccess={handleMealSuccess}
         selectedDate={selectedDate}
         mealToEdit={mealToEdit}
+      />
+
+      <WorkoutModal
+        isOpen={isWorkoutModalOpen}
+        onClose={() => {
+          setIsWorkoutModalOpen(false);
+          setWorkoutToEdit(undefined);
+        }}
+        onSuccess={handleWorkoutSuccess}
+        selectedDate={selectedDate}
+        workoutToEdit={workoutToEdit}
       />
 
       <CheckupModal

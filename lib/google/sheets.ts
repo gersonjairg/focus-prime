@@ -1,5 +1,5 @@
 import { google } from "googleapis";
-import { Meal, ProfileData, Checkup } from "@/types";
+import { Meal, ProfileData, Checkup, Workout } from "@/types";
 
 const SPREADSHEET_NAME = process.env.SPREADSHEET_NAME || "PrimeMeals";
 
@@ -79,6 +79,7 @@ export class SheetsService {
           { properties: { title: "Meals" } },
           { properties: { title: "Profile" } },
           { properties: { title: "Checkups" } },
+          { properties: { title: "Workouts" } },
         ],
       },
     });
@@ -98,6 +99,64 @@ export class SheetsService {
     return spreadsheetId;
   }
 
+  async getOrCreateSheet(spreadsheetId: string, sheetName: string): Promise<void> {
+    const spreadsheet = await this.sheets.spreadsheets.get({
+      spreadsheetId,
+    });
+
+    const sheetExists = spreadsheet.data.sheets?.some(
+      (sheet) => sheet.properties?.title === sheetName
+    );
+
+    if (!sheetExists) {
+      await this.sheets.spreadsheets.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          requests: [
+            {
+              addSheet: {
+                properties: {
+                  title: sheetName,
+                },
+              },
+            },
+          ],
+        },
+      });
+
+      // Initialize headers for the new sheet
+      if (sheetName === "Workouts") {
+        const workoutsHeaders = [
+          ["ID", "Date", "Time", "Type", "Duration", "Intensity", "Description", "Photo URL", "Calories", "Notes"],
+        ];
+        await this.sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `${sheetName}!A1:J1`,
+          valueInputOption: "RAW",
+          requestBody: {
+            values: workoutsHeaders,
+          },
+        });
+      }
+    }
+  }
+
+  async getSheetId(spreadsheetId: string, sheetName: string): Promise<number> {
+    const spreadsheet = await this.sheets.spreadsheets.get({
+      spreadsheetId,
+    });
+
+    const sheet = spreadsheet.data.sheets?.find(
+      (s) => s.properties?.title === sheetName
+    );
+
+    if (!sheet?.properties?.sheetId) {
+      throw new Error(`Sheet "${sheetName}" not found`);
+    }
+
+    return sheet.properties.sheetId;
+  }
+
   private async initializeHeaders(spreadsheetId: string) {
     const mealsHeaders = [
       ["ID", "Date", "Time", "Photo URL", "Description", "Ingredients"],
@@ -107,6 +166,9 @@ export class SheetsService {
     ];
     const checkupsHeaders = [
       ["ID", "Date", "Weight (kg)", "Waist (cm)", "Neck (cm)", "Photos", "Notes"],
+    ];
+    const workoutsHeaders = [
+      ["ID", "Date", "Time", "Type", "Duration", "Intensity", "Description", "Photo URL", "Calories", "Notes"],
     ];
 
     await this.sheets.spreadsheets.values.batchUpdate({
@@ -124,6 +186,10 @@ export class SheetsService {
           {
             range: "Checkups!A1:G1",
             values: checkupsHeaders,
+          },
+          {
+            range: "Workouts!A1:J1",
+            values: workoutsHeaders,
           },
         ],
         valueInputOption: "RAW",
@@ -380,6 +446,43 @@ export class SheetsService {
     }));
   }
 
+  async updateCheckup(spreadsheetId: string, checkup: Checkup) {
+    // Buscar la fila del checkup por ID
+    const response = await this.sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: "Checkups!A:A",
+    });
+
+    const ids = response.data.values || [];
+    const rowIndex = ids.findIndex((row) => row[0] === checkup.id);
+
+    if (rowIndex === -1) {
+      throw new Error("Checkup not found");
+    }
+
+    const photosStr = checkup.photos.join(", ");
+
+    const values = [
+      [
+        checkup.id,
+        checkup.date,
+        checkup.weight,
+        checkup.waist,
+        checkup.neck,
+        photosStr,
+        checkup.notes || "",
+      ],
+    ];
+
+    // Actualizar la fila (rowIndex + 1 porque las filas en Sheets empiezan en 1)
+    await this.sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `Checkups!A${rowIndex + 1}:G${rowIndex + 1}`,
+      valueInputOption: "RAW",
+      requestBody: { values },
+    });
+  }
+
   async deleteCheckup(spreadsheetId: string, checkupId: string) {
     // Buscar la fila del checkup por ID
     const response = await this.sheets.spreadsheets.values.get({
@@ -427,6 +530,126 @@ export class SheetsService {
     });
   }
 
+  // Workouts methods
+  async addWorkout(spreadsheetId: string, workout: Workout) {
+    const values = [
+      [
+        workout.id,
+        workout.date,
+        workout.time,
+        workout.type,
+        workout.duration,
+        workout.intensity,
+        workout.description,
+        workout.photoUrl || "",
+        workout.calories || "",
+        workout.notes || "",
+      ],
+    ];
+
+    await this.sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: "Workouts!A:J",
+      valueInputOption: "RAW",
+      requestBody: { values },
+    });
+  }
+
+  async getWorkouts(spreadsheetId: string): Promise<Workout[]> {
+    const response = await this.sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: "Workouts!A2:J",
+    });
+
+    const rows = response.data.values || [];
+    return rows.map((row) => ({
+      id: row[0] || "",
+      date: row[1] || "",
+      time: row[2] || "",
+      type: (row[3] as 'strength' | 'cardio') || "strength",
+      duration: parseInt(row[4]) || 0,
+      intensity: (row[5] as 'low' | 'medium' | 'high') || "medium",
+      description: row[6] || "",
+      photoUrl: row[7] || "",
+      calories: row[8] ? parseInt(row[8]) : undefined,
+      notes: row[9] || "",
+    }));
+  }
+
+  async updateWorkout(spreadsheetId: string, workout: Workout) {
+    // Find the row by ID
+    const response = await this.sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: "Workouts!A:A",
+    });
+
+    const ids = response.data.values || [];
+    const rowIndex = ids.findIndex((row) => row[0] === workout.id);
+
+    if (rowIndex === -1) {
+      throw new Error("Workout not found");
+    }
+
+    const values = [
+      [
+        workout.id,
+        workout.date,
+        workout.time,
+        workout.type,
+        workout.duration,
+        workout.intensity,
+        workout.description,
+        workout.photoUrl || "",
+        workout.calories || "",
+        workout.notes || "",
+      ],
+    ];
+
+    await this.sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `Workouts!A${rowIndex + 1}:J${rowIndex + 1}`,
+      valueInputOption: "RAW",
+      requestBody: { values },
+    });
+  }
+
+  async deleteWorkout(spreadsheetId: string, workoutId: string) {
+    // Find the row by ID
+    const response = await this.sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: "Workouts!A:A",
+    });
+
+    const ids = response.data.values || [];
+    const rowIndex = ids.findIndex((row) => row[0] === workoutId);
+
+    if (rowIndex === -1) {
+      throw new Error("Workout not found");
+    }
+
+    // Get sheet ID
+    const sheetId = await this.getSheetId(spreadsheetId, "Workouts");
+
+    // Delete the row
+    await this.sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [
+          {
+            deleteDimension: {
+              range: {
+                sheetId: sheetId,
+                dimension: "ROWS",
+                startIndex: rowIndex,
+                endIndex: rowIndex + 1,
+              },
+            },
+          },
+        ],
+      },
+    });
+  }
+
   // Data reset methods
   async deleteAllData(spreadsheetId: string) {
     try {
@@ -434,7 +657,7 @@ export class SheetsService {
       await this.sheets.spreadsheets.values.batchClear({
         spreadsheetId,
         requestBody: {
-          ranges: ["Meals!A2:F", "Profile!A2:F", "Checkups!A2:G"],
+          ranges: ["Meals!A2:F", "Profile!A2:F", "Checkups!A2:G", "Workouts!A2:J"],
         },
       });
     } catch (error) {

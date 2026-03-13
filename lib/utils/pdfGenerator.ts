@@ -1,10 +1,11 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { Meal, Checkup } from "@/types";
+import { Meal, Checkup, Workout } from "@/types";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { ExportOptions } from "@/components/ExportModal";
 import { ImageCache } from "./imageCache";
+import { formatTo12Hour } from "./formatTime";
 
 // Helper para convertir imagen a base64 con soporte de caché
 async function loadImageAsBase64(url: string, cacheId?: string): Promise<string | null> {
@@ -51,6 +52,7 @@ async function loadImageAsBase64(url: string, cacheId?: string): Promise<string 
 export async function generateMealsPDF(
   meals: Meal[],
   checkups: Checkup[],
+  workouts: Workout[],
   options: ExportOptions
 ) {
   const doc = new jsPDF();
@@ -172,7 +174,7 @@ export async function generateMealsPDF(
         doc.setFontSize(8);
         doc.setTextColor(16, 185, 129);
         doc.setFont("helvetica", "bold");
-        doc.text(`${meal.time}`, margin + 8, currentY + 4.5);
+        doc.text(`${formatTo12Hour(meal.time)}`, margin + 8, currentY + 4.5);
 
         // Description
         if (meal.description) {
@@ -312,6 +314,103 @@ export async function generateMealsPDF(
 
       currentY += 2;
     }
+  }
+
+  // Workouts Section
+  if (options.includeWorkouts && workouts.length > 0) {
+    // Check if we need a new page
+    if (currentY > pageHeight - 80) {
+      doc.addPage();
+      currentY = margin;
+    }
+
+    // Section title
+    doc.setFontSize(16);
+    doc.setTextColor(16, 185, 129);
+    doc.setFont("helvetica", "bold");
+    doc.text("Entrenamientos", margin, currentY);
+    currentY += 2;
+
+    // Line under title
+    doc.setDrawColor(16, 185, 129);
+    doc.setLineWidth(0.5);
+    doc.line(margin, currentY, pageWidth - margin, currentY);
+    currentY += 10;
+
+    // Generate all dates in range
+    const startDate = parseLocalDate(options.startDate);
+    const endDate = parseLocalDate(options.endDate);
+    const allDates: string[] = [];
+
+    for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+      const dateStr = format(d, "yyyy-MM-dd");
+      allDates.push(dateStr);
+    }
+
+    // Create workout lookup map
+    const workoutsByDate: { [key: string]: Workout[] } = {};
+    workouts.forEach((workout) => {
+      if (!workoutsByDate[workout.date]) {
+        workoutsByDate[workout.date] = [];
+      }
+      workoutsByDate[workout.date].push(workout);
+    });
+
+    // Build table data
+    const tableData = allDates.map(date => {
+      const [year, month, day] = date.split('-').map(Number);
+      const localDate = new Date(year, month - 1, day);
+      const dateFormatted = format(localDate, "EEE d/MM", { locale: es });
+      const dateText = dateFormatted.charAt(0).toUpperCase() + dateFormatted.slice(1);
+
+      const dayWorkouts = workoutsByDate[date] || [];
+      const hasWorkout = dayWorkouts.length > 0 ? "Sí" : "No";
+
+      let workoutType = "";
+      let workoutDuration = "";
+      if (dayWorkouts.length > 0) {
+        const types = dayWorkouts.map(w => w.type === 'strength' ? 'Fuerza' : 'Cardio');
+        workoutType = types.join(', ');
+        const totalDuration = dayWorkouts.reduce((sum, w) => sum + w.duration, 0);
+        workoutDuration = `${totalDuration} min`;
+      } else {
+        workoutType = "-";
+        workoutDuration = "-";
+      }
+
+      return [dateText, hasWorkout, workoutType, workoutDuration];
+    });
+
+    autoTable(doc, {
+      startY: currentY,
+      head: [["Fecha", "Entrenó", "Tipo", "Duración"]],
+      body: tableData,
+      margin: { left: margin, right: margin },
+      theme: "striped",
+      headStyles: {
+        fillColor: [16, 185, 129],
+        textColor: [255, 255, 255],
+        fontSize: 9,
+        fontStyle: "bold",
+        cellPadding: 3,
+      },
+      bodyStyles: {
+        fontSize: 8,
+        textColor: [60, 60, 60],
+        cellPadding: 2.5,
+      },
+      alternateRowStyles: {
+        fillColor: [245, 245, 245],
+      },
+      columnStyles: {
+        0: { cellWidth: 35, halign: "left" },
+        1: { cellWidth: 25, halign: "center", fontStyle: "bold" },
+        2: { cellWidth: 50, halign: "left" },
+        3: { cellWidth: 30, halign: "center" },
+      },
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 15;
   }
 
   // Checkups Section
@@ -555,8 +654,11 @@ export async function generateMealsPDF(
     );
 
     // Generation date
+    const now = new Date();
+    const dateStr = format(now, "d/MM/yyyy", { locale: es });
+    const timeStr = formatTo12Hour(format(now, "HH:mm"));
     doc.text(
-      `Generado: ${format(new Date(), "d/MM/yyyy HH:mm", { locale: es })}`,
+      `Generado: ${dateStr} ${timeStr}`,
       margin,
       pageHeight - 8,
       { align: "left" }

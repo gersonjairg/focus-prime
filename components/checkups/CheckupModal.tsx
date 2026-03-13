@@ -20,6 +20,7 @@ export default function CheckupModal({
 }: CheckupModalProps) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const [originalDriveUrls, setOriginalDriveUrls] = useState<string[]>([]); // URLs originales de Drive
   const [cachedImages, setCachedImages] = useState<Set<number>>(new Set());
   const [loadedImages, setLoadedImages] = useState<Set<number>>(new Set());
   const [date, setDate] = useState(() => {
@@ -39,6 +40,9 @@ export default function CheckupModal({
   useEffect(() => {
     const loadCheckupData = async () => {
       if (checkupToEdit) {
+        // Guardar las URLs originales de Drive
+        setOriginalDriveUrls(checkupToEdit.photos);
+
         // Cargar imágenes desde caché primero
         const cachedPreviews: string[] = [];
         const newCached = new Set<number>();
@@ -136,8 +140,26 @@ export default function CheckupModal({
   };
 
   const removePhoto = (index: number) => {
-    setPhotos(photos.filter((_, i) => i !== index));
+    // Remover del preview siempre
+    const removedPreview = photoPreviews[index];
     setPhotoPreviews(photoPreviews.filter((_, i) => i !== index));
+
+    // Si estamos en modo edición, verificar si es una foto original o nueva
+    if (checkupToEdit) {
+      const numOriginalPhotos = originalDriveUrls.length;
+
+      if (index < numOriginalPhotos) {
+        // Es una foto original, removerla de originalDriveUrls
+        setOriginalDriveUrls(originalDriveUrls.filter((_, i) => i !== index));
+      } else {
+        // Es una foto nueva, removerla de photos
+        const photoIndex = index - numOriginalPhotos;
+        setPhotos(photos.filter((_, i) => i !== photoIndex));
+      }
+    } else {
+      // Modo creación: solo remover de photos
+      setPhotos(photos.filter((_, i) => i !== index));
+    }
 
     // Actualizar los sets de imágenes cacheadas y cargadas
     const newCached = new Set<number>();
@@ -159,7 +181,9 @@ export default function CheckupModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (photos.length === 0) {
+
+    // Validación: al crear debe tener al menos una foto, al editar puede no tener nuevas fotos
+    if (!checkupToEdit && photos.length === 0 && photoPreviews.length === 0) {
       alert("Por favor sube al menos una foto");
       return;
     }
@@ -167,18 +191,41 @@ export default function CheckupModal({
     setLoading(true);
 
     const formData = new FormData();
-    photos.forEach((photo) => {
+
+    console.log('CheckupModal submit - photos (File objects):', photos.length);
+    console.log('CheckupModal submit - photoPreviews:', photoPreviews.length);
+    console.log('CheckupModal submit - photoPreviews URLs:', photoPreviews);
+
+    // Agregar fotos nuevas
+    photos.forEach((photo, index) => {
+      console.log(`Agregando foto ${index}:`, photo.name, photo.size, photo.type);
       formData.append("photos", photo);
     });
+
     formData.append("date", date);
     formData.append("weight", weight);
     formData.append("waist", waist);
     formData.append("neck", neck);
     formData.append("notes", notes);
 
+    // Si estamos editando, enviar las fotos existentes que no son nuevas
+    if (checkupToEdit) {
+      // Usar las URLs originales de Drive que se mantuvieron
+      // Solo incluir las que no fueron eliminadas (verificando que el índice aún existe en photoPreviews)
+      const existingPhotoUrls = originalDriveUrls.slice(0, photoPreviews.length - photos.length);
+      console.log('originalDriveUrls:', originalDriveUrls);
+      console.log('existingPhotoUrls para enviar:', existingPhotoUrls);
+      formData.append("existingPhotos", JSON.stringify(existingPhotoUrls));
+    }
+
     try {
-      const res = await fetch("/api/checkups", {
-        method: "POST",
+      const url = checkupToEdit
+        ? `/api/checkups/${checkupToEdit.id}`
+        : "/api/checkups";
+      const method = checkupToEdit ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
         body: formData,
       });
 
@@ -201,11 +248,11 @@ export default function CheckupModal({
         onClose();
         resetForm();
       } else {
-        alert("Error al registrar el checkeo");
+        alert(checkupToEdit ? "Error al actualizar el checkeo" : "Error al registrar el checkeo");
       }
     } catch (error) {
       console.error(error);
-      alert("Error al registrar el checkeo");
+      alert(checkupToEdit ? "Error al actualizar el checkeo" : "Error al registrar el checkeo");
     } finally {
       setLoading(false);
     }
@@ -214,6 +261,7 @@ export default function CheckupModal({
   const resetForm = () => {
     setPhotos([]);
     setPhotoPreviews([]);
+    setOriginalDriveUrls([]);
     setCachedImages(new Set());
     setLoadedImages(new Set());
     const now = new Date();
@@ -234,7 +282,9 @@ export default function CheckupModal({
       <div className="bg-[#1a1a1a] w-full md:max-w-2xl md:rounded-2xl rounded-t-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="sticky top-0 bg-[#1a1a1a] border-b border-[#2a2a2a] px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white">Registrar checkeo</h2>
+          <h2 className="text-xl font-bold text-white">
+            {checkupToEdit ? "Editar checkeo" : "Registrar checkeo"}
+          </h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-white text-2xl"
@@ -406,7 +456,7 @@ export default function CheckupModal({
               disabled={loading}
               className="flex-1 px-6 py-3 bg-[#10b981] text-white rounded-xl font-medium hover:bg-[#34d399] disabled:bg-gray-600 transition-colors"
             >
-              {loading ? "Guardando..." : "Guardar"}
+              {loading ? "Guardando..." : checkupToEdit ? "Actualizar" : "Guardar"}
             </button>
           </div>
         </form>

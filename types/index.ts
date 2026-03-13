@@ -36,3 +36,16 @@ export interface DayStreak {
   currentStreak: number;
   lastLoggedDate: string;
 }
+
+export interface Workout {
+  id: string;
+  type: 'strength' | 'cardio'; // Entreno de fuerza o cardio
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  duration: number; // minutos
+  intensity: 'low' | 'medium' | 'high';
+  description: string;
+  photoUrl?: string; // Google Drive URL (opcional)
+  calories?: number; // Calorías estimadas (opcional)
+  notes?: string; // Notas adicionales (opcional)
+}

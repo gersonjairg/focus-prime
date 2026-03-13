@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { compressImage } from "@/lib/utils/imageCompression";
 import { useToast } from "@/lib/hooks/useToast";
 import { ImageCache } from "@/lib/utils/imageCache";
+import { formatTo12Hour, formatTo24Hour } from "@/lib/utils/formatTime";
 
 interface MealModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export default function MealModal({
   const [time, setTime] = useState(
     mealToEdit?.time || new Date().toTimeString().slice(0, 5)
   );
+  const [timeInput, setTimeInput] = useState(""); // Para mostrar en formato 12h
   const [loading, setLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [usingCachedImage, setUsingCachedImage] = useState(false);
@@ -84,13 +86,16 @@ export default function MealModal({
         setDescription(mealToEdit.description || "");
         setIngredients(mealToEdit.ingredients);
         setTime(mealToEdit.time);
+        setTimeInput(formatTo12Hour(mealToEdit.time));
         setPhoto(null);
       } else {
         // Reset form for new meal
         setPhotoPreview("");
         setDescription("");
         setIngredients([{ name: "", amount: 0, unit: "g" }]);
-        setTime(new Date().toTimeString().slice(0, 5));
+        const currentTime = new Date().toTimeString().slice(0, 5);
+        setTime(currentTime);
+        setTimeInput(formatTo12Hour(currentTime));
         setPhoto(null);
         setUsingCachedImage(false);
         setImageLoaded(false);
@@ -319,11 +324,10 @@ export default function MealModal({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <>
       {ToastComponent}
+      {!isOpen ? null : (
       <div className="fixed inset-0 bg-black/80 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
       <div className="bg-[#1a1a1a] w-full md:max-w-2xl md:rounded-2xl rounded-t-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
@@ -485,10 +489,27 @@ export default function MealModal({
             </label>
             <div className="time-input-wrapper">
               <input
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
+                type="text"
+                value={timeInput}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setTimeInput(value);
+                  // Intentar convertir a formato 24h
+                  const time24 = formatTo24Hour(value);
+                  if (time24.match(/^\d{2}:\d{2}$/)) {
+                    setTime(time24);
+                  }
+                }}
+                onBlur={(e) => {
+                  // Al perder foco, formatear correctamente
+                  const time24 = formatTo24Hour(e.target.value);
+                  if (time24.match(/^\d{2}:\d{2}$/)) {
+                    setTime(time24);
+                    setTimeInput(formatTo12Hour(time24));
+                  }
+                }}
+                placeholder="Ej: 2:30 pm"
+                className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
                 required
               />
             </div>
@@ -518,6 +539,7 @@ export default function MealModal({
         </form>
       </div>
     </div>
+      )}
     </>
   );
 }

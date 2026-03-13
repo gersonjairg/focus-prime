@@ -8,12 +8,16 @@ interface DaySelectorProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
   onRangeChange?: (startDate: Date, endDate: Date) => void;
+  mealsData?: { date: string }[];
+  workoutsData?: { date: string }[];
 }
 
 export default function DaySelector({
   selectedDate,
   onSelectDate,
   onRangeChange,
+  mealsData = [],
+  workoutsData = [],
 }: DaySelectorProps) {
   // Offset de semanas: 0 = semana actual, 1 = semana anterior, 2 = 2 semanas atrás, etc.
   const [weekOffset, setWeekOffset] = useState(0);
@@ -72,12 +76,17 @@ export default function DaySelector({
           // Mostrar mes si es diferente al mes actual
           const isDifferentMonth = day.getMonth() !== today.getMonth() || day.getFullYear() !== today.getFullYear();
 
+          // Verificar si hay comidas y entrenamientos en este día
+          const dayString = format(day, "yyyy-MM-dd");
+          const hasMeals = mealsData.some(m => m.date === dayString);
+          const hasWorkouts = workoutsData.some(w => w.date === dayString);
+
           return (
             <button
               key={index}
               onClick={() => !isFuture && onSelectDate(day)}
               disabled={isFuture}
-              className={`flex-shrink-0 flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all ${
+              className={`flex-shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-xl transition-all relative ${
                 isFuture
                   ? "bg-[#1a1a1a] border border-[#2a2a2a] cursor-not-allowed opacity-50"
                   : isSelected
@@ -114,6 +123,19 @@ export default function DaySelector({
                 <span className="text-[10px] text-gray-500 capitalize">
                   {format(day, "MMM", { locale: es })}
                 </span>
+              )}
+
+              {/* Indicador de actividad - barra inferior */}
+              {!isFuture && (hasMeals || hasWorkouts) && (
+                <div className="absolute bottom-0 left-0 right-0 h-1 rounded-b-xl overflow-hidden">
+                  {hasMeals && hasWorkouts ? (
+                    // Ambos: barra verde
+                    <div className="w-full h-full bg-[#10b981]"></div>
+                  ) : (
+                    // Solo uno: barra naranja
+                    <div className="w-full h-full bg-orange-500"></div>
+                  )}
+                </div>
               )}
             </button>
           );
