@@ -316,7 +316,7 @@ function HomeContent() {
                 />
               </svg>
             </div>
-            <h1 className="text-4xl font-bold text-white mb-2">Prime Meals</h1>
+            <h1 className="text-4xl font-bold text-white mb-2">Focus Prime</h1>
             <p className="text-gray-400">
               Registra tus comidas y monitorea tu progreso
             </p>
@@ -372,7 +372,7 @@ function HomeContent() {
                 />
               </svg>
             </div>
-            <h1 className="text-xl font-bold text-white">Prime Meals</h1>
+            <h1 className="text-xl font-bold text-white">Focus Prime</h1>
           </div>
 
           <nav className="space-y-2">
@@ -521,7 +521,7 @@ function HomeContent() {
                   />
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-white">Prime Meals</h1>
+              <h1 className="text-xl font-bold text-white">Focus Prime</h1>
             </div>
 
             <div className="flex items-center gap-4">

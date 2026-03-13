@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 
-console.log('🔍 Verificando configuración de Prime Meals...\n');
+console.log('🔍 Verificando configuración de Focus Prime...\n');
 
 // Verificar que existe .env.local
 const envPath = path.join(__dirname, '..', '.env.local');
@@ -50,7 +50,7 @@ requiredVars.forEach(varName => {
 });
 
 console.log('\nVariables opcionales:\n');
-const spreadsheetName = process.env.SPREADSHEET_NAME || 'PrimeMeals (default)';
+const spreadsheetName = process.env.SPREADSHEET_NAME || 'FocusPrime (default)';
 console.log(`ℹ️  SPREADSHEET_NAME: ${spreadsheetName}`);
 
 console.log('\n' + '='.repeat(50) + '\n');

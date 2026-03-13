@@ -1,7 +1,7 @@
 import { google } from "googleapis";
 import { Meal, ProfileData, Checkup, Workout } from "@/types";
 
-const SPREADSHEET_NAME = process.env.SPREADSHEET_NAME || "PrimeMeals";
+const SPREADSHEET_NAME = process.env.SPREADSHEET_NAME || "FocusPrime";
 
 export class SheetsService {
   private sheets;
@@ -15,9 +15,9 @@ export class SheetsService {
     this.drive = google.drive({ version: "v3", auth: this.auth });
   }
 
-  // Get or create the main PrimeMeals folder
+  // Get or create the main FocusPrime folder
   private async getOrCreateMainFolder(): Promise<string> {
-    const folderName = "PrimeMeals";
+    const folderName = "FocusPrime";
 
     // Search for existing main folder
     const response = await this.drive.files.list({
@@ -45,7 +45,7 @@ export class SheetsService {
   async getOrCreateSpreadsheet(): Promise<string> {
     const mainFolderId = await this.getOrCreateMainFolder();
 
-    // Search for existing spreadsheet inside PrimeMeals folder
+    // Search for existing spreadsheet inside FocusPrime folder
     const response = await this.drive.files.list({
       q: `name='${SPREADSHEET_NAME}' and '${mainFolderId}' in parents and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`,
       fields: "files(id, name, createdTime)",
@@ -86,7 +86,7 @@ export class SheetsService {
 
     const spreadsheetId = spreadsheet.data.spreadsheetId!;
 
-    // Move spreadsheet to PrimeMeals folder
+    // Move spreadsheet to FocusPrime folder
     await this.drive.files.update({
       fileId: spreadsheetId,
       addParents: mainFolderId,

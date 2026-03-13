@@ -1,4 +1,4 @@
-# Configuración Rápida - Prime Meals
+# Configuración Rápida - Focus Prime
 
 ## Pasos para empezar (10 minutos)
 
@@ -7,7 +7,7 @@
 #### Habilitar APIs
 ```
 1. Ve a https://console.cloud.google.com/
-2. Crea un nuevo proyecto "PrimeMeals"
+2. Crea un nuevo proyecto "FocusPrime"
 3. Ve a "APIs & Services" > "Library"
 4. Busca y habilita:
    - Google Sheets API
@@ -21,13 +21,13 @@
 3. Si es tu primera vez:
    - Clic en "CONFIGURE CONSENT SCREEN"
    - User Type: External
-   - App name: Prime Meals
+   - App name: Focus Prime
    - User support email: tu email
    - Developer contact: tu email
    - Guardar y continuar hasta el final
 4. Volver a "Credentials" > "CREATE CREDENTIALS" > "OAuth client ID"
 5. Application type: Web application
-6. Name: Prime Meals Web Client
+6. Name: Focus Prime Web Client
 7. Authorized redirect URIs:
    - Añadir: http://localhost:3000/api/auth/callback/google
 8. Clic en "CREATE"
@@ -89,14 +89,14 @@ npm run dev
 1. Abre http://localhost:3000
 2. Clic en "Iniciar sesión con Google"
 3. Autoriza la aplicación
-4. La app creará automáticamente tu spreadsheet en Google Sheets
+4. La app creará automáticamente tu spreadsheet "FocusPrime" en Google Sheets
 5. Las fotos se subirán a Cloudflare R2
 
 ## Verificación de que todo funciona
 
 Después de iniciar sesión, verifica:
 
-1. **Google Sheets**: Deberías ver un spreadsheet "PrimeMeals" con 3 hojas (Meals, Checkups, Workouts)
+1. **Google Sheets**: Deberías ver un spreadsheet "FocusPrime" con 4 hojas (Meals, Workouts, Checkups, Profile)
 2. **Cloudflare R2**: Las imágenes se suben al bucket que configuraste
 3. **App**: Deberías poder navegar entre las pestañas y subir fotos
 
@@ -142,7 +142,7 @@ Después de iniciar sesión, verifica:
        └── checkup-1234567892-1.jpg
 ```
 
-### En Google Sheets - "PrimeMeals"
+### En Google Sheets - "FocusPrime"
 ```
 📊 Sheet: Meals
 ID | Date | Time | Photo URL | Description | Ingredients
@@ -152,6 +152,9 @@ ID | Date | Time | Type | Duration | Intensity | Description | Photo URL | Calor
 
 📊 Sheet: Checkups
 ID | Date | Weight (kg) | Waist (cm) | Neck (cm) | Photos | Notes
+
+📊 Sheet: Profile
+Gender | Workouts/Week | Height | Weight | Goal | Photo URL
 ```
 
 ## Próximos pasos

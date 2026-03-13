@@ -1,7 +1,7 @@
 // Cache local de imágenes usando IndexedDB para mostrar previews mientras Google Drive procesa
 import { openDB, deleteDB, IDBPDatabase } from 'idb';
 
-const DB_NAME = 'prime-meals-images-db';
+const DB_NAME = 'focus-prime-images-db';
 const STORE_NAME = 'images';
 const DB_VERSION = 1;
 const CACHE_EXPIRY = 24 * 60 * 60 * 1000; // 24 horas

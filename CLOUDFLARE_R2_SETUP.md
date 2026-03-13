@@ -1,6 +1,6 @@
 # Guía de Configuración de Cloudflare R2
 
-Esta guía te ayudará a configurar Cloudflare R2 para el almacenamiento de imágenes en la aplicación Prime Meals.
+Esta guía te ayudará a configurar Cloudflare R2 para el almacenamiento de imágenes en la aplicación Focus Prime.
 
 ## ¿Por qué Cloudflare R2?
 

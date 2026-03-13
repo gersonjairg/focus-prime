@@ -68,7 +68,7 @@ export async function generateMealsPDF(
   doc.setFontSize(24);
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
-  doc.text("PrimeMeals", pageWidth / 2, currentY, { align: "center" });
+  doc.text("FocusPrime", pageWidth / 2, currentY, { align: "center" });
 
   currentY += 8;
   doc.setFontSize(11);
@@ -664,13 +664,13 @@ export async function generateMealsPDF(
       { align: "left" }
     );
 
-    // PrimeMeals watermark
+    // FocusPrime watermark
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(7);
-    doc.text("PrimeMeals", pageWidth / 2, pageHeight - 8, { align: "center" });
+    doc.text("FocusPrime", pageWidth / 2, pageHeight - 8, { align: "center" });
   }
 
   // Save PDF
-  const filename = `PrimeMeals_${options.startDate}_${options.endDate}.pdf`;
+  const filename = `FocusPrime_${options.startDate}_${options.endDate}.pdf`;
   doc.save(filename);
 }

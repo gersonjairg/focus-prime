@@ -13,11 +13,11 @@ export class DriveService {
     this.drive = google.drive({ version: "v3", auth: this.auth });
   }
 
-  // Get or create the main PrimeMeals folder
+  // Get or create the main FocusPrime folder
   async getOrCreateMainFolder(): Promise<string> {
     if (this.mainFolderId) return this.mainFolderId;
 
-    const folderName = "PrimeMeals";
+    const folderName = "FocusPrime";
 
     // Search for existing main folder
     const response = await this.drive.files.list({
@@ -44,7 +44,7 @@ export class DriveService {
     return this.mainFolderId;
   }
 
-  // Get or create the Photos subfolder inside PrimeMeals
+  // Get or create the Photos subfolder inside FocusPrime
   async getOrCreateFolder(): Promise<string> {
     if (this.photosFolderId) return this.photosFolderId;
 
@@ -63,7 +63,7 @@ export class DriveService {
       return this.photosFolderId;
     }
 
-    // Create new Photos subfolder inside PrimeMeals
+    // Create new Photos subfolder inside FocusPrime
     const folder = await this.drive.files.create({
       requestBody: {
         name: folderName,

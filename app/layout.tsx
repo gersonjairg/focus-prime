@@ -10,8 +10,8 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "Prime Meals - Registro de Comidas",
-  description: "Registra tus comidas diarias y monitorea tu progreso físico",
+  title: "Focus Prime - Registro de Comidas y Entrenamientos",
+  description: "Registra tus comidas diarias, entrenamientos y monitorea tu progreso físico",
 };
 
 export default function RootLayout({
