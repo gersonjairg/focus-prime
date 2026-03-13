@@ -72,7 +72,6 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
     // Retry up to 5 times with longer delays for Google Drive processing
     if (currentRetries < 5) {
       const delay = (currentRetries + 1) * 3000; // 3s, 6s, 9s, 12s, 15s
-      console.log(`Imagen ${idx} falló, reintentando en ${delay}ms... (intento ${currentRetries + 1}/5)`);
 
       setTimeout(() => {
         setRetryCount(prev => ({ ...prev, [idx]: currentRetries + 1 }));
@@ -85,7 +84,6 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
         });
       }, delay);
     } else {
-      console.error(`Imagen ${idx} falló después de 5 intentos`);
       setErrorImages(prev => new Set(prev).add(idx));
     }
   };
@@ -197,17 +195,8 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
           {checkup.photos.slice(0, 4).map((photo, idx) => (
             <div key={idx} className="relative aspect-square bg-[#232323]">
               {!loadedImages.has(idx) && !errorImages.has(idx) && (
-                <div className="absolute inset-0 bg-[#232323] animate-pulse flex items-center justify-center">
-                  <svg className="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </div>
-              )}
-              {errorImages.has(idx) && (
                 <div className="absolute inset-0 bg-[#232323] flex items-center justify-center">
-                  <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+                  <div className="w-6 h-6 border-2 border-[#10b981] border-t-transparent rounded-full animate-spin"></div>
                 </div>
               )}
               <img
@@ -217,6 +206,15 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
                 onLoad={() => handleImageLoad(idx)}
                 onError={() => handleImageError(idx)}
               />
+              {errorImages.has(idx) && (
+                <div className="absolute inset-0 bg-[#232323] flex flex-col items-center justify-center text-gray-500 text-center px-1">
+                  <svg className="w-8 h-8 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span className="text-xs leading-tight">Imagen en procesamiento</span>
+                  <span className="text-xs mt-0.5 leading-tight">Intenta recargar más tarde</span>
+                </div>
+              )}
               {/* Indicador de sincronización */}
               {cachedImages.has(idx) && loadedImages.has(idx) && (
                 <div className="absolute top-1 left-1 p-0.5 bg-black/50 backdrop-blur-sm rounded-full border border-white/60">

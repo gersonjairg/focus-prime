@@ -45,6 +45,8 @@ export default function MealModal({
   const [hasChanges, setHasChanges] = useState(false);
   const [usingCachedImage, setUsingCachedImage] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [hasPhotoUrl, setHasPhotoUrl] = useState(false);
   const { success, error, ToastComponent } = useToast();
 
   // Update form when mealToEdit changes
@@ -54,11 +56,18 @@ export default function MealModal({
         // Intentar cargar imagen desde caché primero
         const cached = await ImageCache.get(mealToEdit.id);
 
+        if (mealToEdit.photoUrl) {
+          setHasPhotoUrl(true);
+        } else {
+          setHasPhotoUrl(false);
+        }
+
         if (cached && cached.data) {
           // Si hay imagen cacheada, usarla
           setPhotoPreview(cached.data);
           setUsingCachedImage(true);
           setImageLoaded(false);
+          setImageError(false);
 
           // Intentar cargar desde Drive en segundo plano
           if (cached.driveUrl) {
@@ -66,7 +75,12 @@ export default function MealModal({
             img.onload = async () => {
               setPhotoPreview(cached.driveUrl!);
               setUsingCachedImage(false);
+              setImageError(false);
               await ImageCache.remove(mealToEdit.id);
+            };
+            img.onerror = () => {
+              // Si Drive falla, mantener imagen cacheada
+              setImageError(false);
             };
             img.src = cached.driveUrl;
           }
@@ -75,10 +89,12 @@ export default function MealModal({
           setPhotoPreview(mealToEdit.photoUrl);
           setUsingCachedImage(false);
           setImageLoaded(false);
+          setImageError(false);
         } else {
           setPhotoPreview("");
           setUsingCachedImage(false);
           setImageLoaded(false);
+          setImageError(false);
         }
 
         setDescription(mealToEdit.description || "");
@@ -94,6 +110,8 @@ export default function MealModal({
         setPhoto(null);
         setUsingCachedImage(false);
         setImageLoaded(false);
+        setImageError(false);
+        setHasPhotoUrl(false);
       }
       setHasChanges(false);
     };
@@ -348,13 +366,14 @@ export default function MealModal({
               htmlFor="photo-upload"
               className="block w-full aspect-video rounded-xl overflow-hidden bg-[#232323] border-2 border-dashed border-[#2a2a2a] hover:border-[#10b981] cursor-pointer transition-colors relative"
             >
-              {photoPreview ? (
+              {photoPreview && !imageError ? (
                 <>
                   <img
                     src={photoPreview}
                     alt="Preview"
                     className="w-full h-full object-cover"
                     onLoad={() => setImageLoaded(true)}
+                    onError={() => setImageError(true)}
                   />
                   {/* Indicador de sincronización */}
                   {usingCachedImage && imageLoaded && (
@@ -365,6 +384,14 @@ export default function MealModal({
                     </div>
                   )}
                 </>
+              ) : hasPhotoUrl && imageError ? (
+                <div className="w-full h-full flex flex-col items-center justify-center text-gray-500">
+                  <svg className="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span className="text-sm">Imagen en procesamiento</span>
+                  <span className="text-xs mt-1">Intenta recargar más tarde</span>
+                </div>
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-gray-500">
                   <svg

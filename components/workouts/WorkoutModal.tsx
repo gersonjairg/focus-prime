@@ -7,6 +7,7 @@ import { compressImage } from "@/lib/utils/imageCompression";
 import { useToast } from "@/lib/hooks/useToast";
 import { ImageCache } from "@/lib/utils/imageCache";
 import { TimeInput } from "@/components/ui/TimeInput";
+import { DurationInput } from "@/components/ui/DurationInput";
 
 interface WorkoutModalProps {
   isOpen: boolean;
@@ -34,6 +35,8 @@ export default function WorkoutModal({
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5)); // Formato 24h internamente
   const [loading, setLoading] = useState(false);
   const [usingCachedImage, setUsingCachedImage] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [hasPhotoUrl, setHasPhotoUrl] = useState(false);
   const { success, error, ToastComponent } = useToast();
 
   useEffect(() => {
@@ -48,24 +51,37 @@ export default function WorkoutModal({
         setTime(workoutToEdit.time);
 
         if (workoutToEdit.photoUrl) {
+          setHasPhotoUrl(true);
           const cached = await ImageCache.get(workoutToEdit.id);
           if (cached && cached.data) {
             setPhotoPreview(cached.data);
             setUsingCachedImage(true);
+            setImageError(false);
 
             if (cached.driveUrl) {
               const img = new Image();
               img.onload = async () => {
                 setPhotoPreview(cached.driveUrl!);
                 setUsingCachedImage(false);
+                setImageError(false);
                 await ImageCache.remove(workoutToEdit.id);
+              };
+              img.onerror = () => {
+                // Si Drive falla, mantener imagen cacheada
+                setImageError(false);
               };
               img.src = cached.driveUrl;
             }
           } else {
+            // No hay caché, intentar cargar de Drive
             setPhotoPreview(workoutToEdit.photoUrl);
             setUsingCachedImage(false);
+            setImageError(false);
           }
+        } else {
+          setHasPhotoUrl(false);
+          setPhotoPreview("");
+          setImageError(false);
         }
       } else {
         setType("strength");
@@ -78,6 +94,8 @@ export default function WorkoutModal({
         setPhoto(null);
         setPhotoPreview("");
         setUsingCachedImage(false);
+        setImageError(false);
+        setHasPhotoUrl(false);
       }
     };
 
@@ -99,6 +117,7 @@ export default function WorkoutModal({
         reader.onloadend = () => {
           setPhotoPreview(reader.result as string);
           setUsingCachedImage(false);
+          setImageError(false);
         };
         reader.readAsDataURL(compressedFile);
       } catch (error) {
@@ -110,6 +129,7 @@ export default function WorkoutModal({
         reader.onloadend = () => {
           setPhotoPreview(reader.result as string);
           setUsingCachedImage(false);
+          setImageError(false);
         };
         reader.readAsDataURL(file);
       }
@@ -256,12 +276,13 @@ export default function WorkoutModal({
                 htmlFor="workout-photo-upload"
                 className="block w-full p-4 border-2 border-dashed border-[#2a2a2a] rounded-xl hover:border-[#10b981] transition-colors cursor-pointer"
               >
-                {photoPreview ? (
+                {photoPreview && !imageError ? (
                   <div className="relative">
                     <img
                       src={photoPreview}
                       alt="Preview"
                       className="w-full h-48 object-cover rounded-lg"
+                      onError={() => setImageError(true)}
                     />
                     {usingCachedImage && (
                       <div className="absolute top-2 left-2 p-1 bg-black/50 backdrop-blur-sm rounded-full border border-white/60">
@@ -270,6 +291,14 @@ export default function WorkoutModal({
                         </svg>
                       </div>
                     )}
+                  </div>
+                ) : hasPhotoUrl && imageError ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-gray-500 bg-[#1a1a1a] rounded-lg h-48">
+                    <svg className="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span className="text-sm">Imagen en procesamiento</span>
+                    <span className="text-xs mt-1">Intenta recargar más tarde</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-8 text-gray-400">
@@ -288,16 +317,11 @@ export default function WorkoutModal({
               {/* Duración */}
               <div>
                 <label className="block text-sm font-medium mb-2 text-gray-300">
-                  Duración (minutos)
+                  Duración
                 </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="300"
-                  value={duration === 0 ? "" : duration}
-                  placeholder="Ej: 60"
-                  onChange={(e) => setDuration(parseInt(e.target.value) || 0)}
-                  className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
+                <DurationInput
+                  value={duration}
+                  onChange={setDuration}
                   required
                 />
               </div>
