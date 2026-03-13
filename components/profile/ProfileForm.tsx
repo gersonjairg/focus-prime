@@ -11,9 +11,9 @@ export default function ProfileForm() {
   const { data: session } = useSession();
   const [profile, setProfile] = useState<ProfileData>({
     sex: "male",
-    workoutsPerWeek: 3,
-    height: 170,
-    currentWeight: 70,
+    workoutsPerWeek: 0,
+    height: 0,
+    currentWeight: 0,
     goal: "maintenance",
   });
   const [loading, setLoading] = useState(false);
@@ -289,9 +289,9 @@ export default function ProfileForm() {
       )}
 
 
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
-      {/* Foto de perfil */}
-      <div className="flex flex-col items-center">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Foto de perfil - Centrada en mobile, a la izquierda en desktop */}
+      <div className="flex flex-col items-center md:items-start md:mb-8">
         <input
           type="file"
           accept="image/*"
@@ -345,95 +345,150 @@ export default function ProfileForm() {
         </p>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium mb-2 text-gray-300">Sexo</label>
-        <select
-          value={profile.sex}
-          onChange={(e) =>
-            setProfile({
-              ...profile,
-              sex: e.target.value as "male" | "female" | "other",
-            })
-          }
-          className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
-        >
-          <option value="male">Masculino</option>
-          <option value="female">Femenino</option>
-          <option value="other">Otro</option>
-        </select>
-      </div>
+      {/* Grid de 2 columnas en desktop */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-300">Sexo</label>
+          <select
+            value={profile.sex}
+            onChange={(e) =>
+              setProfile({
+                ...profile,
+                sex: e.target.value as "male" | "female" | "other",
+              })
+            }
+            className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
+          >
+            <option value="male">Masculino</option>
+            <option value="female">Femenino</option>
+            <option value="other">Otro</option>
+          </select>
+        </div>
 
-      <div>
-        <label className="block text-sm font-medium mb-2 text-gray-300">
-          Entrenamientos por semana
-        </label>
-        <input
-          type="number"
-          min="0"
-          max="7"
-          value={profile.workoutsPerWeek}
-          onChange={(e) =>
-            setProfile({
-              ...profile,
-              workoutsPerWeek: parseInt(e.target.value),
-            })
-          }
-          className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
-        />
-      </div>
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-300">
+            Entrenamientos por semana
+          </label>
+          <input
+            type="number"
+            min="0"
+            max="7"
+            value={profile.workoutsPerWeek === 0 ? "" : profile.workoutsPerWeek}
+            placeholder="Ej: 3"
+            onChange={(e) => {
+              const value = e.target.value === "" ? 0 : parseInt(e.target.value);
+              if (value <= 7) {
+                setProfile({
+                  ...profile,
+                  workoutsPerWeek: value,
+                });
+              }
+            }}
+            onBlur={(e) => {
+              const value = parseInt(e.target.value);
+              if (value > 7) {
+                setProfile({
+                  ...profile,
+                  workoutsPerWeek: 7,
+                });
+              } else if (value < 0 || isNaN(value)) {
+                setProfile({
+                  ...profile,
+                  workoutsPerWeek: 0,
+                });
+              }
+            }}
+            className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
+          />
+          <p className="text-xs text-gray-500 mt-1">Máximo 7 días</p>
+        </div>
 
-      <div>
-        <label className="block text-sm font-medium mb-2 text-gray-300">
-          Estatura (cm)
-        </label>
-        <input
-          type="number"
-          min="100"
-          max="250"
-          value={profile.height}
-          onChange={(e) =>
-            setProfile({ ...profile, height: parseFloat(e.target.value) })
-          }
-          className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
-        />
-      </div>
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-300">
+            Estatura (cm)
+          </label>
+          <input
+            type="number"
+            min="100"
+            max="250"
+            value={profile.height === 0 ? "" : profile.height}
+            placeholder="Ej: 170"
+            onChange={(e) => {
+              const value = e.target.value === "" ? 0 : parseFloat(e.target.value);
+              if (value <= 250) {
+                setProfile({
+                  ...profile,
+                  height: value
+                });
+              }
+            }}
+            onBlur={(e) => {
+              const value = parseFloat(e.target.value);
+              if (value > 250) {
+                setProfile({ ...profile, height: 250 });
+              } else if (value > 0 && value < 100) {
+                setProfile({ ...profile, height: 100 });
+              } else if (isNaN(value)) {
+                setProfile({ ...profile, height: 0 });
+              }
+            }}
+            className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
+          />
+          <p className="text-xs text-gray-500 mt-1">Entre 100 y 250 cm</p>
+        </div>
 
-      <div>
-        <label className="block text-sm font-medium mb-2 text-gray-300">
-          Peso actual (kg)
-        </label>
-        <input
-          type="number"
-          min="30"
-          max="300"
-          step="0.1"
-          value={profile.currentWeight}
-          onChange={(e) =>
-            setProfile({
-              ...profile,
-              currentWeight: parseFloat(e.target.value),
-            })
-          }
-          className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
-        />
-      </div>
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-300">
+            Peso actual (kg)
+          </label>
+          <input
+            type="number"
+            min="30"
+            max="300"
+            step="0.1"
+            value={profile.currentWeight === 0 ? "" : profile.currentWeight}
+            placeholder="Ej: 70"
+            onChange={(e) => {
+              const value = e.target.value === "" ? 0 : parseFloat(e.target.value);
+              if (value <= 300) {
+                setProfile({
+                  ...profile,
+                  currentWeight: value,
+                });
+              }
+            }}
+            onBlur={(e) => {
+              const value = parseFloat(e.target.value);
+              if (value > 300) {
+                setProfile({ ...profile, currentWeight: 300 });
+              } else if (value > 0 && value < 30) {
+                setProfile({ ...profile, currentWeight: 30 });
+              } else if (isNaN(value)) {
+                setProfile({ ...profile, currentWeight: 0 });
+              }
+            }}
+            className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
+          />
+          <p className="text-xs text-gray-500 mt-1">Entre 30 y 300 kg</p>
+        </div>
 
-      <div>
-        <label className="block text-sm font-medium mb-2 text-gray-300">Propósito</label>
-        <select
-          value={profile.goal}
-          onChange={(e) =>
-            setProfile({
-              ...profile,
-              goal: e.target.value as "deficit" | "maintenance" | "surplus",
-            })
-          }
-          className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
-        >
-          <option value="deficit">Déficit (perder peso)</option>
-          <option value="maintenance">Mantenimiento</option>
-          <option value="surplus">Superávit (ganar peso)</option>
-        </select>
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium mb-2 text-gray-300">Propósito</label>
+          <select
+            value={profile.goal}
+            onChange={(e) =>
+              setProfile({
+                ...profile,
+                goal: e.target.value as "deficit" | "maintenance" | "surplus",
+              })
+            }
+            className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white"
+          >
+            <option value="deficit">Déficit (perder peso)</option>
+            <option value="maintenance">Mantenimiento</option>
+            <option value="surplus">Superávit (ganar peso)</option>
+          </select>
+        </div>
       </div>
 
       <button

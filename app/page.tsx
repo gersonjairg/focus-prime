@@ -293,11 +293,11 @@ function HomeContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] pb-20 md:pb-0">
-      {/* Header */}
-      <header className="bg-[#1a1a1a] border-b border-[#2a2a2a] px-4 py-4 md:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-[#0f0f0f] md:flex md:h-screen md:overflow-hidden">
+      {/* Sidebar Navigation - Desktop Only */}
+      <aside className="hidden md:flex md:flex-col md:w-64 md:border-r md:border-[#2a2a2a] md:bg-[#1a1a1a] md:h-screen md:sticky md:top-0">
+        <div className="p-6">
+          <div className="flex items-center gap-3 mb-8">
             <div className="w-10 h-10 bg-[#10b981] rounded-xl flex items-center justify-center">
               <svg
                 className="w-6 h-6 text-white"
@@ -316,39 +316,156 @@ function HomeContent() {
             <h1 className="text-xl font-bold text-white">Prime Meals</h1>
           </div>
 
-          <div className="flex items-center gap-4">
-            {/* Contador de racha con exportar */}
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex items-center gap-2 bg-[#232323] px-3 py-2 rounded-xl">
-                <span className="text-2xl">🔥</span>
-                <span className="text-white font-bold">{streak}</span>
-              </div>
-              <button
-                onClick={() => setIsExportModalOpen(true)}
-                disabled={exportLoading}
-                className="text-xs text-[#10b981] underline hover:text-[#34d399] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {exportLoading ? "Generando..." : "Exportar PDF"}
-              </button>
-            </div>
-
-            {/* Botón de cerrar sesión (desktop) */}
+          <nav className="space-y-2">
             <button
-              onClick={() => signOut()}
-              className="hidden md:block px-4 py-2 bg-[#232323] text-white rounded-xl hover:bg-[#2a2a2a] transition-colors"
+              onClick={() => setActiveTab("home")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeTab === "home"
+                  ? "bg-[#10b981] text-white"
+                  : "text-gray-400 hover:text-white hover:bg-[#232323]"
+              }`}
             >
-              Cerrar sesión
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                />
+              </svg>
+              <span className="font-medium">Inicio</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("checkups")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeTab === "checkups"
+                  ? "bg-[#10b981] text-white"
+                  : "text-gray-400 hover:text-white hover:bg-[#232323]"
+              }`}
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                />
+              </svg>
+              <span className="font-medium">Checkeos</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("profile")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                activeTab === "profile"
+                  ? "bg-[#10b981] text-white"
+                  : "text-gray-400 hover:text-white hover:bg-[#232323]"
+              }`}
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                />
+              </svg>
+              <span className="font-medium">Perfil</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="mt-auto p-6 space-y-4">
+          {/* Contador de racha */}
+          <div className="bg-[#232323] rounded-xl p-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm text-gray-400">Racha actual</span>
+              <span className="text-2xl">🔥</span>
+            </div>
+            <div className="text-2xl font-bold text-white mb-2">{streak} días</div>
+            <button
+              onClick={() => setIsExportModalOpen(true)}
+              disabled={exportLoading}
+              className="text-xs text-[#10b981] underline hover:text-[#34d399] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {exportLoading ? "Generando..." : "Exportar PDF"}
             </button>
           </div>
-        </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto">
+          <button
+            onClick={() => signOut()}
+            className="w-full px-4 py-3 bg-[#232323] text-white rounded-xl hover:bg-[#2a2a2a] transition-colors font-medium"
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:flex md:flex-col pb-20 md:pb-0 md:h-screen md:overflow-y-auto">
+        {/* Header - Mobile Only */}
+        <header className="md:hidden bg-[#1a1a1a] border-b border-[#2a2a2a] px-4 py-4 sticky top-0 z-10">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-[#10b981] rounded-xl flex items-center justify-center">
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+                  />
+                </svg>
+              </div>
+              <h1 className="text-xl font-bold text-white">Prime Meals</h1>
+            </div>
+
+            <div className="flex items-center gap-4">
+              {/* Contador de racha con exportar */}
+              <div className="flex flex-col items-center gap-1">
+                <div className="flex items-center gap-2 bg-[#232323] px-3 py-2 rounded-xl">
+                  <span className="text-2xl">🔥</span>
+                  <span className="text-white font-bold">{streak}</span>
+                </div>
+                <button
+                  onClick={() => setIsExportModalOpen(true)}
+                  disabled={exportLoading}
+                  className="text-xs text-[#10b981] underline hover:text-[#34d399] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {exportLoading ? "Generando..." : "Exportar PDF"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 w-full md:p-6">
         {activeTab === "home" && (
           <div className="space-y-6">
             {/* Selector de días */}
-            <div className="pt-6">
+            <div className="md:pt-0 pt-6">
               <DaySelector
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
@@ -357,7 +474,7 @@ function HomeContent() {
             </div>
 
             {/* Lista de comidas o placeholder */}
-            <div className="px-4">
+            <div className="px-4 md:px-0">
               {loading ? (
                 <div className="text-center py-12 text-gray-400">
                   Cargando comidas...
@@ -365,7 +482,7 @@ function HomeContent() {
               ) : filteredMeals.length === 0 ? (
                 <button
                   onClick={() => setIsModalOpen(true)}
-                  className="w-full bg-[#1a1a1a] border-2 border-dashed border-[#2a2a2a] rounded-2xl py-12 hover:border-[#10b981] transition-colors group"
+                  className="w-full bg-[#1a1a1a] border-2 border-dashed border-[#2a2a2a] rounded-2xl py-12 md:py-20 hover:border-[#10b981] transition-colors group"
                 >
                   <div className="flex flex-col items-center gap-3">
                     <div className="w-16 h-16 bg-[#232323] rounded-full flex items-center justify-center group-hover:bg-[#10b981] transition-colors">
@@ -384,12 +501,12 @@ function HomeContent() {
                       </svg>
                     </div>
                     <p className="text-gray-400 font-medium">
-                      Toca para añadir tu primera comida del día
+                      {filteredMeals.length === 0 ? "Añade tu primera comida del día" : "Toca para añadir una comida"}
                     </p>
                   </div>
                 </button>
               ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {filteredMeals.map((meal) => (
                     <MealCard
                       key={meal.id}
@@ -405,11 +522,11 @@ function HomeContent() {
         )}
 
         {activeTab === "checkups" && (
-          <div className="p-4 space-y-6">
+          <div className="p-4 md:p-0 space-y-6">
             {/* Botón para agregar checkeo */}
             <button
               onClick={() => setIsCheckupModalOpen(true)}
-              className="w-full bg-[#1a1a1a] border-2 border-dashed border-[#2a2a2a] rounded-2xl py-8 hover:border-[#10b981] transition-colors group"
+              className="w-full bg-[#1a1a1a] border-2 border-dashed border-[#2a2a2a] rounded-2xl py-8 md:py-12 hover:border-[#10b981] transition-colors group"
             >
               <div className="flex flex-col items-center gap-3">
                 <div className="w-14 h-14 bg-[#232323] rounded-full flex items-center justify-center group-hover:bg-[#10b981] transition-colors">
@@ -444,7 +561,7 @@ function HomeContent() {
         )}
 
         {activeTab === "profile" && (
-          <div className="p-4">
+          <div className="p-4 md:p-0">
             <div className="bg-[#1a1a1a] rounded-2xl p-6 border border-[#2a2a2a]">
               <h2 className="text-xl font-semibold mb-4 text-white">
                 Datos personales
@@ -463,10 +580,10 @@ function HomeContent() {
             </div>
           </div>
         )}
-      </main>
+        </main>
 
-      {/* Bottom Navigation - Mobile */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-[#1a1a1a] border-t border-[#2a2a2a] md:hidden">
+        {/* Bottom Navigation - Mobile */}
+        <nav className="fixed bottom-0 left-0 right-0 bg-[#1a1a1a] border-t border-[#2a2a2a] md:hidden">
         <div className="grid grid-cols-4 h-16">
           <button
             onClick={() => setActiveTab("home")}
@@ -574,6 +691,7 @@ function HomeContent() {
           </button>
         </div>
       </nav>
+      </div>
 
       {/* Modals */}
       <MealModal

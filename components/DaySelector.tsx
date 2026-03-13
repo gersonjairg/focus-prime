@@ -50,7 +50,7 @@ export default function DaySelector({
 
   return (
     <div className="relative">
-      <div className="flex gap-2 overflow-x-auto pb-2 px-4 scrollbar-hide">
+      <div className="flex gap-2 overflow-x-auto pb-2 px-4 md:px-0 md:justify-center scrollbar-hide">
         {/* Botón para ir a la semana anterior */}
         <button
           onClick={goToPreviousWeek}
