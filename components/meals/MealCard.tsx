@@ -89,15 +89,16 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
     }
 
     // Retry up to 5 times with longer delays for Google Drive processing
-    if (retryCount < 5) {
+    if (retryCount < 5 && meal.photoUrl) {
       const delay = (retryCount + 1) * 3000; // 3s, 6s, 9s, 12s, 15s
       console.log(`Imagen falló, reintentando en ${delay}ms... (intento ${retryCount + 1}/5)`);
 
+      const photoUrl = meal.photoUrl; // Save for closure
       setTimeout(() => {
         setRetryCount(prev => prev + 1);
         // Force image reload by adding cache-busting parameter and timestamp
         const timestamp = Date.now();
-        setImageUrl(`${meal.photoUrl}${meal.photoUrl.includes('?') ? '&' : '?'}retry=${retryCount + 1}&t=${timestamp}`);
+        setImageUrl(`${photoUrl}${photoUrl.includes('?') ? '&' : '?'}retry=${retryCount + 1}&t=${timestamp}`);
       }, delay);
     } else {
       console.error('Imagen falló después de 5 intentos');

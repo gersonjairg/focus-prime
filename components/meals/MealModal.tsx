@@ -14,7 +14,7 @@ interface MealModalProps {
   selectedDate: Date;
   mealToEdit?: {
     id: string;
-    photoUrl: string;
+    photoUrl?: string;
     description?: string;
     ingredients: Ingredient[];
     date: string;

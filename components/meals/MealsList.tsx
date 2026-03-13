@@ -62,7 +62,7 @@ export default function MealsList({ refresh }: { refresh?: number }) {
               </div>
               {meal.ingredients.map((ing, idx) => (
                 <div key={idx} className="text-sm text-gray-600">
-                  • {ing.name}: {ing.quantity}
+                  • {ing.name}: {ing.amount}{ing.unit}
                 </div>
               ))}
             </div>

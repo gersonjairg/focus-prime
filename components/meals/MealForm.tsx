@@ -8,7 +8,7 @@ export default function MealForm({ onSuccess }: { onSuccess?: () => void }) {
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const [description, setDescription] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([
-    { name: "", quantity: "" },
+    { name: "", amount: 0, unit: "g" },
   ]);
   const [date, setDate] = useState(
     new Date().toISOString().split("T")[0]
@@ -27,7 +27,7 @@ export default function MealForm({ onSuccess }: { onSuccess?: () => void }) {
   };
 
   const addIngredient = () => {
-    setIngredients([...ingredients, { name: "", quantity: "" }]);
+    setIngredients([...ingredients, { name: "", amount: 0, unit: "g" }]);
   };
 
   const removeIngredient = (index: number) => {
@@ -36,11 +36,17 @@ export default function MealForm({ onSuccess }: { onSuccess?: () => void }) {
 
   const updateIngredient = (
     index: number,
-    field: "name" | "quantity",
-    value: string
+    field: "name" | "amount" | "unit",
+    value: string | number
   ) => {
     const updated = [...ingredients];
-    updated[index][field] = value;
+    if (field === "amount") {
+      updated[index][field] = typeof value === "number" ? value : parseFloat(value) || 0;
+    } else if (field === "unit") {
+      updated[index][field] = value as 'g' | 'ml' | 'unit' | 'oz' | 'cup';
+    } else {
+      updated[index][field] = value as string;
+    }
     setIngredients(updated);
   };
 
@@ -75,7 +81,7 @@ export default function MealForm({ onSuccess }: { onSuccess?: () => void }) {
         setPhoto(null);
         setPhotoPreview("");
         setDescription("");
-        setIngredients([{ name: "", quantity: "" }]);
+        setIngredients([{ name: "", amount: 0, unit: "g" }]);
         setDate(new Date().toISOString().split("T")[0]);
         setTime(new Date().toTimeString().slice(0, 5));
         onSuccess?.();
@@ -139,14 +145,27 @@ export default function MealForm({ onSuccess }: { onSuccess?: () => void }) {
               placeholder="Ej: Arroz"
             />
             <input
-              type="text"
-              value={ingredient.quantity}
+              type="number"
+              value={ingredient.amount}
               onChange={(e) =>
-                updateIngredient(index, "quantity", e.target.value)
+                updateIngredient(index, "amount", parseFloat(e.target.value) || 0)
               }
-              className="w-32 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="Ej: 80g"
+              className="w-24 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+              placeholder="80"
             />
+            <select
+              value={ingredient.unit}
+              onChange={(e) =>
+                updateIngredient(index, "unit", e.target.value)
+              }
+              className="w-20 px-2 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="g">g</option>
+              <option value="ml">ml</option>
+              <option value="unit">un</option>
+              <option value="oz">oz</option>
+              <option value="cup">cup</option>
+            </select>
             {ingredients.length > 1 && (
               <button
                 type="button"

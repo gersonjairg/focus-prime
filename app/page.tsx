@@ -1,7 +1,7 @@
 "use client";
 
 import { signIn, signOut, useSession } from "next-auth/react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format, isSameDay } from "date-fns";
 import MealModal from "@/components/meals/MealModal";
@@ -16,7 +16,7 @@ import { useAuthFetch } from "@/lib/hooks/useAuthFetch";
 import { ImageCache } from "@/lib/utils/imageCache";
 import { generateMealsPDF } from "@/lib/utils/pdfGenerator";
 
-export default function Home() {
+function HomeContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -603,5 +603,13 @@ export default function Home() {
         onExport={handleExport}
       />
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center"><div className="text-white">Cargando...</div></div>}>
+      <HomeContent />
+    </Suspense>
   );
 }
