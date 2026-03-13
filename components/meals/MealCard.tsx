@@ -1,0 +1,264 @@
+"use client";
+
+import { Meal } from "@/types";
+import { useState, useEffect } from "react";
+import ConfirmModal from "@/components/ConfirmModal";
+import { useToast } from "@/lib/hooks/useToast";
+import { ImageCache } from "@/lib/utils/imageCache";
+
+interface MealCardProps {
+  meal: Meal;
+  onEdit: (meal: Meal) => void;
+  onDelete: (id: string) => void;
+}
+
+export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
+  const [showMenu, setShowMenu] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [imageUrl, setImageUrl] = useState(meal.photoUrl);
+  const [usingCachedImage, setUsingCachedImage] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const { success, error: showError, ToastComponent } = useToast();
+
+  // Intentar usar imagen en caché si está disponible
+  useEffect(() => {
+    const loadCachedImage = async () => {
+      const cached = await ImageCache.get(meal.id);
+      if (cached && cached.data) {
+        // Si tenemos caché local, usarla primero
+        setImageUrl(cached.data);
+        setUsingCachedImage(true);
+        setImageLoaded(true);
+
+        // Intentar cargar la imagen de Drive en segundo plano
+        if (cached.driveUrl) {
+          const img = new Image();
+          img.onload = async () => {
+            // Cuando la imagen de Drive cargue exitosamente, cambiar a ella
+            setImageUrl(cached.driveUrl!);
+            setUsingCachedImage(false);
+            // Eliminar del cache ya que Drive funciona
+            await ImageCache.removeDriveLoaded(meal.id);
+          };
+          img.onerror = () => {
+            // Si Drive falla, mantener la imagen cacheada
+            console.log('Drive falló, usando imagen cacheada');
+          };
+          img.src = cached.driveUrl;
+        }
+      }
+    };
+
+    loadCachedImage();
+  }, [meal.id]);
+
+  const handleDelete = async () => {
+    setShowConfirm(false);
+    setShowMenu(false);
+    setIsDeleting(true);
+
+    try {
+      const res = await fetch(`/api/meals/${meal.id}`, {
+        method: "DELETE",
+      });
+
+      if (res.ok) {
+        success("Comida eliminada exitosamente");
+        // Limpiar imagen del cache cuando se elimina la comida
+        await ImageCache.remove(meal.id);
+        onDelete(meal.id);
+      } else {
+        showError("Error al eliminar la comida");
+      }
+    } catch (err) {
+      console.error(err);
+      showError("Error al eliminar la comida");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleImageError = () => {
+    // Si estamos usando imagen cacheada, no hacer retry ni mostrar error
+    if (usingCachedImage) {
+      console.log('Error cargando imagen cacheada, pero se sigue mostrando');
+      return;
+    }
+
+    // Retry up to 5 times with longer delays for Google Drive processing
+    if (retryCount < 5) {
+      const delay = (retryCount + 1) * 3000; // 3s, 6s, 9s, 12s, 15s
+      console.log(`Imagen falló, reintentando en ${delay}ms... (intento ${retryCount + 1}/5)`);
+
+      setTimeout(() => {
+        setRetryCount(prev => prev + 1);
+        // Force image reload by adding cache-busting parameter and timestamp
+        const timestamp = Date.now();
+        setImageUrl(`${meal.photoUrl}${meal.photoUrl.includes('?') ? '&' : '?'}retry=${retryCount + 1}&t=${timestamp}`);
+      }, delay);
+    } else {
+      console.error('Imagen falló después de 5 intentos');
+      setImageError(true);
+    }
+  };
+
+  return (
+    <>
+      {ToastComponent}
+      <ConfirmModal
+        isOpen={showConfirm}
+        title="Eliminar comida"
+        message="¿Estás seguro de que deseas eliminar esta comida? Esta acción no se puede deshacer."
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        onConfirm={handleDelete}
+        onCancel={() => setShowConfirm(false)}
+        type="danger"
+      />
+      <div className="bg-[#1a1a1a] rounded-2xl overflow-hidden border border-[#2a2a2a] hover:border-[#3a3a3a] transition-all">
+      <div className="relative">
+        {meal.photoUrl ? (
+          <>
+            {!imageLoaded && !imageError && (
+              <div className="w-full h-48 bg-[#232323] animate-pulse flex items-center justify-center">
+                <svg className="w-12 h-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            )}
+            {imageError && (
+              <div className="w-full h-48 bg-[#232323] flex flex-col items-center justify-center gap-2">
+                <svg className="w-12 h-12 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span className="text-sm text-red-500">Error al cargar imagen</span>
+              </div>
+            )}
+            <img
+              src={imageUrl}
+              alt="Meal"
+              className={`w-full h-48 object-cover ${!imageLoaded ? 'hidden' : ''}`}
+              onLoad={() => setImageLoaded(true)}
+              onError={handleImageError}
+            />
+            {usingCachedImage && imageLoaded && (
+              <div className="absolute top-2 left-2 p-1 bg-black/50 backdrop-blur-sm rounded-full border border-white/60">
+                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </div>
+            )}
+          </>
+        ) : (
+          // Placeholder cuando no hay foto
+          <div className="w-full h-48 bg-[#232323] flex flex-col items-center justify-center gap-3 border-b border-[#2a2a2a]">
+            <div className="w-16 h-16 rounded-full bg-[#2a2a2a] flex items-center justify-center">
+              <svg className="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <span className="text-sm text-gray-500">Sin foto</span>
+          </div>
+        )}
+
+        {/* Menú de opciones */}
+        <div className="absolute top-3 right-3">
+          <button
+            onClick={() => setShowMenu(!showMenu)}
+            className="w-8 h-8 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-full text-white hover:bg-black/70 transition-colors"
+          >
+            <svg
+              className="w-5 h-5"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+            </svg>
+          </button>
+
+          {showMenu && (
+            <>
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => setShowMenu(false)}
+              />
+              <div className="absolute right-0 mt-2 w-40 bg-[#232323] rounded-xl border border-[#2a2a2a] shadow-xl z-20 overflow-hidden">
+                <button
+                  onClick={() => {
+                    onEdit(meal);
+                    setShowMenu(false);
+                  }}
+                  className="w-full px-4 py-3 text-left text-white hover:bg-[#2a2a2a] transition-colors flex items-center gap-2"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
+                  </svg>
+                  Editar
+                </button>
+                <button
+                  onClick={() => setShowConfirm(true)}
+                  disabled={isDeleting}
+                  className="w-full px-4 py-3 text-left text-red-500 hover:bg-[#2a2a2a] transition-colors flex items-center gap-2 disabled:opacity-50"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    />
+                  </svg>
+                  {isDeleting ? "Eliminando..." : "Eliminar"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Hora */}
+        <div className="absolute bottom-3 left-3 px-3 py-1 bg-black/50 backdrop-blur-sm rounded-full text-white text-sm font-medium">
+          {meal.time}
+        </div>
+      </div>
+
+      <div className="p-4">
+        {meal.description && (
+          <p className="text-white font-medium mb-3">{meal.description}</p>
+        )}
+
+        <div className="space-y-2">
+          {meal.ingredients.map((ing, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between text-sm"
+            >
+              <span className="text-gray-300">{ing.name}</span>
+              <span className="text-gray-500">
+                {ing.amount} {ing.unit}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+    </>
+  );
+}
