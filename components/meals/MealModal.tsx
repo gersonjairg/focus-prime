@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { compressImage } from "@/lib/utils/imageCompression";
 import { useToast } from "@/lib/hooks/useToast";
 import { ImageCache } from "@/lib/utils/imageCache";
-import { formatTo12Hour, formatTo24Hour } from "@/lib/utils/formatTime";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 interface MealModalProps {
   isOpen: boolean;
@@ -41,7 +41,6 @@ export default function MealModal({
   const [time, setTime] = useState(
     mealToEdit?.time || new Date().toTimeString().slice(0, 5)
   );
-  const [timeInput, setTimeInput] = useState(""); // Para mostrar en formato 12h
   const [loading, setLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [usingCachedImage, setUsingCachedImage] = useState(false);
@@ -60,7 +59,6 @@ export default function MealModal({
           setPhotoPreview(cached.data);
           setUsingCachedImage(true);
           setImageLoaded(false);
-          console.log('Usando imagen cacheada para edición:', mealToEdit.id);
 
           // Intentar cargar desde Drive en segundo plano
           if (cached.driveUrl) {
@@ -86,16 +84,13 @@ export default function MealModal({
         setDescription(mealToEdit.description || "");
         setIngredients(mealToEdit.ingredients);
         setTime(mealToEdit.time);
-        setTimeInput(formatTo12Hour(mealToEdit.time));
         setPhoto(null);
       } else {
         // Reset form for new meal
         setPhotoPreview("");
         setDescription("");
         setIngredients([{ name: "", amount: 0, unit: "g" }]);
-        const currentTime = new Date().toTimeString().slice(0, 5);
-        setTime(currentTime);
-        setTimeInput(formatTo12Hour(currentTime));
+        setTime(new Date().toTimeString().slice(0, 5));
         setPhoto(null);
         setUsingCachedImage(false);
         setImageLoaded(false);
@@ -206,14 +201,6 @@ export default function MealModal({
     const month = String(localDate.getMonth() + 1).padStart(2, '0');
     const day = String(localDate.getDate()).padStart(2, '0');
     const dateString = `${year}-${month}-${day}`;
-
-    console.log('Guardando comida:', {
-      selectedDate,
-      localDate,
-      dateString,
-      time,
-      ingredientsCount: ingredients.filter((ing) => ing.name && ing.amount > 0).length
-    });
 
     const formData = new FormData();
     if (photo) {
@@ -459,6 +446,7 @@ export default function MealModal({
                       <option value="unit" className="bg-[#232323] text-white">un</option>
                       <option value="oz" className="bg-[#232323] text-white">oz</option>
                       <option value="cup" className="bg-[#232323] text-white">cup</option>
+                      <option value="scoop" className="bg-[#232323] text-white">scoop</option>
                     </select>
                   </div>
                   {ingredients.length > 1 && (
@@ -487,32 +475,11 @@ export default function MealModal({
             <label className="block text-sm font-medium mb-2 text-gray-300">
               Hora
             </label>
-            <div className="time-input-wrapper">
-              <input
-                type="text"
-                value={timeInput}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setTimeInput(value);
-                  // Intentar convertir a formato 24h
-                  const time24 = formatTo24Hour(value);
-                  if (time24.match(/^\d{2}:\d{2}$/)) {
-                    setTime(time24);
-                  }
-                }}
-                onBlur={(e) => {
-                  // Al perder foco, formatear correctamente
-                  const time24 = formatTo24Hour(e.target.value);
-                  if (time24.match(/^\d{2}:\d{2}$/)) {
-                    setTime(time24);
-                    setTimeInput(formatTo12Hour(time24));
-                  }
-                }}
-                placeholder="Ej: 2:30 pm"
-                className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
-                required
-              />
-            </div>
+            <TimeInput
+              value={time}
+              onChange={setTime}
+              required
+            />
           </div>
 
           {/* Botones */}

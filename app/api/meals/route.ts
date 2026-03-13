@@ -18,8 +18,6 @@ export async function POST(req: NextRequest) {
     const date = formData.get("date") as string;
     const time = formData.get("time") as string;
 
-    console.log('API recibió:', { description, ingredients, date, time, hasPhoto: !!photo, ingredientsCount: ingredients.length });
-
     // Upload photo to Google Drive if provided
     let photoUrl = "";
     if (photo) {

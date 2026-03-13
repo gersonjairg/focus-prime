@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { compressImage } from "@/lib/utils/imageCompression";
 import { useToast } from "@/lib/hooks/useToast";
 import { ImageCache } from "@/lib/utils/imageCache";
-import { formatTo12Hour, formatTo24Hour } from "@/lib/utils/formatTime";
+import { TimeInput } from "@/components/ui/TimeInput";
 
 interface WorkoutModalProps {
   isOpen: boolean;
@@ -32,7 +32,6 @@ export default function WorkoutModal({
   const [calories, setCalories] = useState<number | undefined>(undefined);
   const [notes, setNotes] = useState("");
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5)); // Formato 24h internamente
-  const [timeInput, setTimeInput] = useState(""); // Para mostrar en formato 12h
   const [loading, setLoading] = useState(false);
   const [usingCachedImage, setUsingCachedImage] = useState(false);
   const { success, error, ToastComponent } = useToast();
@@ -47,7 +46,6 @@ export default function WorkoutModal({
         setCalories(workoutToEdit.calories);
         setNotes(workoutToEdit.notes || "");
         setTime(workoutToEdit.time);
-        setTimeInput(formatTo12Hour(workoutToEdit.time));
 
         if (workoutToEdit.photoUrl) {
           const cached = await ImageCache.get(workoutToEdit.id);
@@ -76,9 +74,7 @@ export default function WorkoutModal({
         setDescription("");
         setCalories(undefined);
         setNotes("");
-        const currentTime = new Date().toTimeString().slice(0, 5);
-        setTime(currentTime);
-        setTimeInput(formatTo12Hour(currentTime));
+        setTime(new Date().toTimeString().slice(0, 5));
         setPhoto(null);
         setPhotoPreview("");
         setUsingCachedImage(false);
@@ -311,28 +307,9 @@ export default function WorkoutModal({
                 <label className="block text-sm font-medium mb-2 text-gray-300">
                   Hora
                 </label>
-                <input
-                  type="text"
-                  value={timeInput}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setTimeInput(value);
-                    // Intentar convertir a formato 24h
-                    const time24 = formatTo24Hour(value);
-                    if (time24.match(/^\d{2}:\d{2}$/)) {
-                      setTime(time24);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    // Al perder foco, formatear correctamente
-                    const time24 = formatTo24Hour(e.target.value);
-                    if (time24.match(/^\d{2}:\d{2}$/)) {
-                      setTime(time24);
-                      setTimeInput(formatTo12Hour(time24));
-                    }
-                  }}
-                  placeholder="Ej: 2:30 pm"
-                  className="w-full px-4 py-3 bg-[#232323] border border-[#2a2a2a] rounded-xl focus:ring-2 focus:ring-[#10b981] focus:border-transparent outline-none text-white placeholder:text-gray-600"
+                <TimeInput
+                  value={time}
+                  onChange={setTime}
                   required
                 />
               </div>

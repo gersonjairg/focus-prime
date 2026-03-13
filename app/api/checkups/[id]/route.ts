@@ -26,10 +26,6 @@ export async function PUT(
     const existingPhotos = formData.get("existingPhotos") as string;
     const newPhotos = formData.getAll("photos") as File[];
 
-    console.log('PUT /api/checkups - existingPhotos:', existingPhotos);
-    console.log('PUT /api/checkups - newPhotos count:', newPhotos.length);
-    console.log('PUT /api/checkups - newPhotos:', newPhotos.map(p => ({ name: p.name, size: p.size, type: p.type })));
-
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
 
@@ -37,7 +33,6 @@ export async function PUT(
     let photoUrls: string[] = [];
     if (existingPhotos) {
       photoUrls = JSON.parse(existingPhotos);
-      console.log('Existing photo URLs:', photoUrls);
     }
 
     // Subir nuevas fotos si las hay
@@ -51,12 +46,9 @@ export async function PUT(
           `checkup_${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`,
           photo.type
         );
-        console.log('Nueva foto subida:', photoUrl);
         photoUrls.push(photoUrl);
       }
     }
-
-    console.log('Total photoUrls después de procesar:', photoUrls);
 
     // Actualizar el checkup
     const updatedCheckup: Checkup = {

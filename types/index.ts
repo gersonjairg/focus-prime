@@ -1,7 +1,7 @@
 export interface Ingredient {
   name: string;
   amount: number;
-  unit: 'g' | 'ml' | 'unit' | 'oz' | 'cup'; // g=gramos, ml=mililitros, unit=unidades
+  unit: 'g' | 'ml' | 'unit' | 'oz' | 'cup' | 'scoop'; // g=gramos, ml=mililitros, unit=unidades, scoop=cucharadas medidoras
 }
 
 export interface Meal {

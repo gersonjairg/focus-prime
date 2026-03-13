@@ -49,7 +49,6 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
           };
           img.onerror = () => {
             // Si Drive falla, mantener la imagen cacheada
-            console.log('Drive falló, usando imagen cacheada');
           };
           img.src = cached.driveUrl;
         }
@@ -88,7 +87,6 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
   const handleImageError = () => {
     // Si estamos usando imagen cacheada, no hacer retry ni mostrar error
     if (usingCachedImage) {
-      console.log('Error cargando imagen cacheada, pero se sigue mostrando');
       return;
     }
 

@@ -50,7 +50,6 @@ export default function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardPr
           };
           img.onerror = () => {
             // Si Drive falla, mantener la imagen cacheada
-            console.log('Drive falló, usando imagen cacheada');
           };
           img.src = cached.driveUrl;
         }
@@ -101,7 +100,6 @@ export default function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardPr
         showError("Error al eliminar el entrenamiento");
       }
     } catch (error) {
-      console.error(error);
       showError("Error al eliminar el entrenamiento");
     } finally {
       setIsDeleting(false);

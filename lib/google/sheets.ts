@@ -199,14 +199,9 @@ export class SheetsService {
 
   // Meals methods
   async addMeal(spreadsheetId: string, meal: Meal) {
-    console.log('addMeal recibió:', meal);
-    console.log('Ingredientes:', meal.ingredients);
-
     const ingredientsStr = meal.ingredients
       .map((ing) => `${ing.name}: ${ing.amount}${ing.unit}`)
       .join("; ");
-
-    console.log('Ingredientes string:', ingredientsStr);
 
     const values = [
       [
@@ -218,8 +213,6 @@ export class SheetsService {
         ingredientsStr,
       ],
     ];
-
-    console.log('Guardando en Sheets:', values);
 
     await this.sheets.spreadsheets.values.append({
       spreadsheetId,
@@ -335,14 +328,14 @@ export class SheetsService {
   private parseIngredients(ingredientsStr: string) {
     if (!ingredientsStr) return [];
     return ingredientsStr.split(";").map((ing) => {
-      const parts = ing.trim().match(/^(.+?):\s*(\d+(?:\.\d+)?)(g|ml|unit|oz|cup)$/);
+      const parts = ing.trim().match(/^(.+?):\s*(\d+(?:\.\d+)?)(g|ml|unit|oz|cup|scoop)$/);
       if (!parts) {
         return { name: ing.trim(), amount: 0, unit: "g" as const };
       }
       return {
         name: parts[1].trim(),
         amount: parseFloat(parts[2]),
-        unit: parts[3] as "g" | "ml" | "unit" | "oz" | "cup",
+        unit: parts[3] as "g" | "ml" | "unit" | "oz" | "cup" | "scoop",
       };
     });
   }
