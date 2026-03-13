@@ -10,9 +10,11 @@ import ProfileForm from "@/components/profile/ProfileForm";
 import CheckupModal from "@/components/checkups/CheckupModal";
 import CheckupsList from "@/components/checkups/CheckupsList";
 import DaySelector from "@/components/DaySelector";
-import { Meal } from "@/types";
+import ExportModal, { ExportOptions } from "@/components/ExportModal";
+import { Meal, Checkup } from "@/types";
 import { useAuthFetch } from "@/lib/hooks/useAuthFetch";
 import { ImageCache } from "@/lib/utils/imageCache";
+import { generateMealsPDF } from "@/lib/utils/pdfGenerator";
 
 export default function Home() {
   const { data: session, status } = useSession();
@@ -41,9 +43,19 @@ export default function Home() {
   const [checkupToEdit, setCheckupToEdit] = useState<any | undefined>();
   const [loading, setLoading] = useState(true);
   const [checkupsRefresh, setCheckupsRefresh] = useState(0);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);
 
   useEffect(() => {
     if (session && !hasFetchedRef.current) {
+      // Check if there's a token refresh error
+      if (session.error === "RefreshAccessTokenError") {
+        console.error("Token refresh failed, signing out...");
+        alert("Tu sesión ha expirado. Por favor, inicia sesión nuevamente.");
+        signOut();
+        return;
+      }
+
       hasFetchedRef.current = true;
       fetchMeals();
       // Limpiar caché de imágenes expiradas al iniciar
@@ -51,13 +63,19 @@ export default function Home() {
     }
   }, [session]);
 
-  // Monitor session status
+  // Monitor session status and errors
   useEffect(() => {
     if (status === "unauthenticated") {
       console.warn("Sesión no autenticada, redirigiendo...");
       router.push("/");
     }
-  }, [status]);
+
+    if (session?.error === "RefreshAccessTokenError") {
+      console.error("Token refresh failed, signing out...");
+      alert("Tu sesión ha expirado. Por favor, inicia sesión nuevamente.");
+      signOut();
+    }
+  }, [status, session]);
 
   // Update URL when tab changes
   useEffect(() => {
@@ -174,6 +192,43 @@ export default function Home() {
     setIsCheckupModalOpen(true);
   };
 
+  const handleExport = async (options: ExportOptions) => {
+    setExportLoading(true);
+    setIsExportModalOpen(false);
+
+    try {
+      // Fetch meals in date range
+      let mealsToExport: Meal[] = [];
+      if (options.includeMeals) {
+        const res = await authFetch(`/api/meals?startDate=${options.startDate}&endDate=${options.endDate}`);
+        if (res.ok) {
+          mealsToExport = await res.json();
+        }
+      }
+
+      // Fetch checkups in date range
+      let checkupsToExport: Checkup[] = [];
+      if (options.includeCheckups) {
+        const res = await authFetch("/api/checkups");
+        if (res.ok) {
+          const allCheckups: Checkup[] = await res.json();
+          // Filter checkups by date range
+          checkupsToExport = allCheckups.filter(checkup => {
+            return checkup.date >= options.startDate && checkup.date <= options.endDate;
+          });
+        }
+      }
+
+      // Generate PDF
+      await generateMealsPDF(mealsToExport, checkupsToExport, options);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      alert("Error al generar el PDF. Por favor intenta de nuevo.");
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   if (status === "loading") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0f0f0f]">
@@ -262,10 +317,19 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* Contador de racha */}
-            <div className="flex items-center gap-2 bg-[#232323] px-3 py-2 rounded-xl">
-              <span className="text-2xl">🔥</span>
-              <span className="text-white font-bold">{streak}</span>
+            {/* Contador de racha con exportar */}
+            <div className="flex flex-col items-center gap-1">
+              <div className="flex items-center gap-2 bg-[#232323] px-3 py-2 rounded-xl">
+                <span className="text-2xl">🔥</span>
+                <span className="text-white font-bold">{streak}</span>
+              </div>
+              <button
+                onClick={() => setIsExportModalOpen(true)}
+                disabled={exportLoading}
+                className="text-xs text-[#10b981] underline hover:text-[#34d399] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {exportLoading ? "Generando..." : "Exportar PDF"}
+              </button>
             </div>
 
             {/* Botón de cerrar sesión (desktop) */}
@@ -531,6 +595,12 @@ export default function Home() {
         }}
         onSuccess={handleCheckupSuccess}
         checkupToEdit={checkupToEdit}
+      />
+
+      <ExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={handleExport}
       />
     </div>
   );
