@@ -58,7 +58,7 @@ export default function DaySelector({
         {/* Botón para ir a la semana anterior */}
         <button
           onClick={goToPreviousWeek}
-          className="flex-shrink-0 flex items-center justify-center w-12 h-16 rounded-xl bg-[#232323] text-gray-400 hover:bg-[#2a2a2a] transition-colors"
+          className="flex-shrink-0 flex items-center justify-center w-12 h-20 rounded-xl bg-[#232323] text-gray-400 hover:bg-[#2a2a2a] transition-colors"
           title="Semana anterior"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -145,7 +145,7 @@ export default function DaySelector({
         {weekOffset > 0 && (
           <button
             onClick={goToNextWeek}
-            className="flex-shrink-0 flex items-center justify-center w-12 h-16 rounded-xl bg-[#10b981] text-white hover:bg-[#34d399] transition-colors"
+            className="flex-shrink-0 flex items-center justify-center w-12 h-20 rounded-xl bg-[#10b981] text-white hover:bg-[#34d399] transition-colors"
             title="Semana siguiente"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

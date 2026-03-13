@@ -13,6 +13,7 @@ import WorkoutModal from "@/components/workouts/WorkoutModal";
 import WorkoutsList from "@/components/workouts/WorkoutsList";
 import DaySelector from "@/components/DaySelector";
 import ExportModal, { ExportOptions } from "@/components/ExportModal";
+import Logo from "@/components/Logo";
 import { Meal, Checkup, Workout } from "@/types";
 import { useAuthFetch } from "@/lib/hooks/useAuthFetch";
 import { ImageCache } from "@/lib/utils/imageCache";
@@ -301,20 +302,8 @@ function HomeContent() {
       <div className="min-h-screen flex items-center justify-center bg-[#0f0f0f] px-4">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <div className="inline-block p-4 bg-[#10b981] rounded-2xl mb-4">
-              <svg
-                className="w-12 h-12 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
+            <div className="inline-block p-6 mb-4">
+              <Logo className="w-20 h-20 text-white" />
             </div>
             <h1 className="text-4xl font-bold text-white mb-2">Focus Prime</h1>
             <p className="text-gray-400">
@@ -357,20 +346,8 @@ function HomeContent() {
       <aside className="hidden md:flex md:flex-col md:w-64 md:border-r md:border-[#2a2a2a] md:bg-[#1a1a1a] md:h-screen md:sticky md:top-0">
         <div className="p-6">
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 bg-[#10b981] rounded-xl flex items-center justify-center">
-              <svg
-                className="w-6 h-6 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
+            <div className="w-10 h-10 flex items-center justify-center">
+              <Logo className="w-10 h-10 text-white" />
             </div>
             <h1 className="text-xl font-bold text-white">Focus Prime</h1>
           </div>
@@ -506,20 +483,8 @@ function HomeContent() {
         <header className="md:hidden bg-[#1a1a1a] border-b border-[#2a2a2a] px-4 py-4 sticky top-0 z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#10b981] rounded-xl flex items-center justify-center">
-                <svg
-                  className="w-6 h-6 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                  />
-                </svg>
+              <div className="w-10 h-10 flex items-center justify-center">
+                <Logo className="w-10 h-10 text-white" />
               </div>
               <h1 className="text-xl font-bold text-white">Focus Prime</h1>
             </div>
