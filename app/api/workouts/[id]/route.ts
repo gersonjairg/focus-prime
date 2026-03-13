@@ -31,19 +31,6 @@ export async function PUT(
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
 
-    // Find the workout row
-    const response = await sheetsService.sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: "Workouts!A2:J",
-    });
-
-    const rows = response.data.values || [];
-    const rowIndex = rows.findIndex((row) => row[0] === id);
-
-    if (rowIndex === -1) {
-      return NextResponse.json({ error: "Workout not found" }, { status: 404 });
-    }
-
     // Upload new photo if provided
     let photoUrl = existingPhotoUrl;
     if (photo) {
@@ -70,27 +57,7 @@ export async function PUT(
       notes: notes || undefined,
     };
 
-    await sheetsService.sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `Workouts!A${rowIndex + 2}:J${rowIndex + 2}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [
-          [
-            updatedWorkout.id,
-            updatedWorkout.date,
-            updatedWorkout.time,
-            updatedWorkout.type,
-            updatedWorkout.duration,
-            updatedWorkout.intensity,
-            updatedWorkout.description,
-            updatedWorkout.photoUrl || "",
-            updatedWorkout.calories || "",
-            updatedWorkout.notes || "",
-          ],
-        ],
-      },
-    });
+    await sheetsService.updateWorkout(spreadsheetId, updatedWorkout);
 
     return NextResponse.json(updatedWorkout);
   } catch (error) {
@@ -117,38 +84,7 @@ export async function DELETE(
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
 
-    // Find the workout row
-    const response = await sheetsService.sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: "Workouts!A2:J",
-    });
-
-    const rows = response.data.values || [];
-    const rowIndex = rows.findIndex((row) => row[0] === id);
-
-    if (rowIndex === -1) {
-      return NextResponse.json({ error: "Workout not found" }, { status: 404 });
-    }
-
-    // Delete the row
-    const sheetId = await sheetsService.getSheetId(spreadsheetId, "Workouts");
-    await sheetsService.sheets.spreadsheets.batchUpdate({
-      spreadsheetId,
-      requestBody: {
-        requests: [
-          {
-            deleteDimension: {
-              range: {
-                sheetId,
-                dimension: "ROWS",
-                startIndex: rowIndex + 1,
-                endIndex: rowIndex + 2,
-              },
-            },
-          },
-        ],
-      },
-    });
+    await sheetsService.deleteWorkout(spreadsheetId, id);
 
     return NextResponse.json({ success: true });
   } catch (error) {
