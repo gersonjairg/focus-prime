@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { SheetsService } from "@/lib/google/sheets";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,8 +19,8 @@ export async function POST(req: NextRequest) {
     const neck = parseFloat(formData.get("neck") as string);
     const notes = formData.get("notes") as string;
 
-    // Upload photos to Google Drive
-    const driveService = new DriveService(session.accessToken);
+    // Upload photos to Cloudflare R2
+    const r2Service = new R2Service();
     const photoFiles = await Promise.all(
       photos.map(async (photo, index) => ({
         buffer: Buffer.from(await photo.arrayBuffer()),
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       }))
     );
 
-    const photoUrls = await driveService.uploadMultiplePhotos(photoFiles);
+    const photoUrls = await r2Service.uploadMultiplePhotos(photoFiles);
 
     // Save checkup to Google Sheets
     const sheetsService = new SheetsService(session.accessToken);

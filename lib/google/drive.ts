@@ -111,12 +111,9 @@ export class DriveService {
       },
     });
 
-    // Wait for Google Drive to process the file
-    // Increased delay to ensure file is fully processed
-    await new Promise(resolve => setTimeout(resolve, 3000));
-
     // Return the correct URL format that Google Drive uses
-    // This format is more reliable and loads faster
+    // Using usercontent domain for better performance and reliability
+    // Note: Images may take a few seconds to be fully processed by Google Drive
     return `https://drive.usercontent.google.com/download?id=${fileId}&export=view&authuser=0`;
   }
 

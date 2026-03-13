@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { SheetsService } from "@/lib/google/sheets";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 
 export async function PUT(
   req: NextRequest,
@@ -24,11 +24,21 @@ export async function PUT(
 
     let photoUrl = formData.get("existingPhotoUrl") as string;
 
-    // Si hay nueva foto, subirla
+    // Si hay nueva foto, subirla a R2
     if (photo) {
-      const driveService = new DriveService(session.accessToken);
+      const r2Service = new R2Service();
       const photoBuffer = Buffer.from(await photo.arrayBuffer());
-      photoUrl = await driveService.uploadPhoto(
+
+      // Delete old photo if exists
+      if (photoUrl) {
+        try {
+          await r2Service.deletePhoto(photoUrl);
+        } catch (error) {
+          console.error("Error deleting old photo:", error);
+        }
+      }
+
+      photoUrl = await r2Service.uploadPhoto(
         photoBuffer,
         `meal-${Date.now()}.jpg`,
         photo.type
@@ -72,6 +82,20 @@ export async function DELETE(
 
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
+
+    // Get meal to find photo URL before deleting
+    const meals = await sheetsService.getMeals(spreadsheetId);
+    const meal = meals.find(m => m.id === id);
+
+    // Delete photo from R2 if exists
+    if (meal?.photoUrl) {
+      try {
+        const r2Service = new R2Service();
+        await r2Service.deletePhoto(meal.photoUrl);
+      } catch (error) {
+        console.error("Error deleting photo from R2:", error);
+      }
+    }
 
     await sheetsService.deleteMeal(spreadsheetId, id);
 

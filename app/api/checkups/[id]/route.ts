@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { SheetsService } from "@/lib/google/sheets";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 import { Checkup } from "@/types";
 
 export async function PUT(
@@ -35,13 +35,13 @@ export async function PUT(
       photoUrls = JSON.parse(existingPhotos);
     }
 
-    // Subir nuevas fotos si las hay
+    // Subir nuevas fotos a R2 si las hay
     if (newPhotos.length > 0) {
-      const driveService = new DriveService(session.accessToken);
+      const r2Service = new R2Service();
 
       for (const photo of newPhotos) {
         const buffer = await photo.arrayBuffer();
-        const photoUrl = await driveService.uploadPhoto(
+        const photoUrl = await r2Service.uploadPhoto(
           Buffer.from(buffer),
           `checkup_${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`,
           photo.type
@@ -88,6 +88,20 @@ export async function DELETE(
 
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
+
+    // Get checkup to find photo URLs before deleting
+    const checkups = await sheetsService.getCheckups(spreadsheetId);
+    const checkup = checkups.find(c => c.id === id);
+
+    // Delete photos from R2 if exists
+    if (checkup?.photos && checkup.photos.length > 0) {
+      try {
+        const r2Service = new R2Service();
+        await r2Service.deleteMultiplePhotos(checkup.photos);
+      } catch (error) {
+        console.error("Error deleting photos from R2:", error);
+      }
+    }
 
     await sheetsService.deleteCheckup(spreadsheetId, id);
 

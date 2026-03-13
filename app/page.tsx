@@ -54,14 +54,14 @@ function HomeContent() {
   const now = new Date();
   const [startOfRange, setStartOfRange] = useState(now);
   const [endOfRange, setEndOfRange] = useState(now);
+  const [showSessionExpired, setShowSessionExpired] = useState(false);
 
   useEffect(() => {
     if (session && !hasFetchedRef.current) {
       // Check if there's a token refresh error
       if (session.error === "RefreshAccessTokenError") {
         console.error("Token refresh failed, signing out...");
-        alert("Tu sesión ha expirado. Por favor, inicia sesión nuevamente.");
-        signOut();
+        setShowSessionExpired(true);
         return;
       }
 
@@ -81,8 +81,7 @@ function HomeContent() {
 
     if (session?.error === "RefreshAccessTokenError") {
       console.error("Token refresh failed, signing out...");
-      alert("Tu sesión ha expirado. Por favor, inicia sesión nuevamente.");
-      signOut();
+      setShowSessionExpired(true);
     }
   }, [status, session]);
 
@@ -868,6 +867,41 @@ function HomeContent() {
         onClose={() => setIsExportModalOpen(false)}
         onExport={handleExport}
       />
+
+      {/* Session Expired Modal */}
+      {showSessionExpired && (
+        <div className="fixed inset-0 bg-black/80 z-[60] flex items-end md:items-center justify-center p-0 md:p-4">
+          <div className="bg-[#1a1a1a] w-full md:max-w-md md:rounded-2xl rounded-t-2xl p-6 border border-[#2a2a2a] animate-slideUp">
+            {/* Icon */}
+            <div className="flex justify-center mb-4">
+              <svg className="w-12 h-12 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+
+            {/* Title */}
+            <h3 className="text-xl font-bold text-white text-center mb-2">
+              Sesión Expirada
+            </h3>
+
+            {/* Message */}
+            <p className="text-gray-400 text-center mb-6">
+              Tu sesión ha expirado. Por favor, inicia sesión nuevamente para continuar.
+            </p>
+
+            {/* Button */}
+            <button
+              onClick={() => {
+                setShowSessionExpired(false);
+                signOut({ callbackUrl: "/" });
+              }}
+              className="w-full px-6 py-3 bg-[#10b981] hover:bg-[#059669] text-white rounded-xl font-medium transition-colors"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

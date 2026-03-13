@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,10 +17,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No photo provided" }, { status: 400 });
     }
 
-    // Upload photo to Google Drive
-    const driveService = new DriveService(session.accessToken);
+    // Upload photo to Cloudflare R2
+    const r2Service = new R2Service();
     const photoBuffer = Buffer.from(await photo.arrayBuffer());
-    const photoUrl = await driveService.uploadPhoto(
+    const photoUrl = await r2Service.uploadPhoto(
       photoBuffer,
       `profile-${Date.now()}.jpg`,
       photo.type

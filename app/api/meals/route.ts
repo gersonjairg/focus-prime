@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { SheetsService } from "@/lib/google/sheets";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,12 +18,12 @@ export async function POST(req: NextRequest) {
     const date = formData.get("date") as string;
     const time = formData.get("time") as string;
 
-    // Upload photo to Google Drive if provided
+    // Upload photo to Cloudflare R2 if provided
     let photoUrl = "";
     if (photo) {
-      const driveService = new DriveService(session.accessToken);
+      const r2Service = new R2Service();
       const photoBuffer = Buffer.from(await photo.arrayBuffer());
-      photoUrl = await driveService.uploadPhoto(
+      photoUrl = await r2Service.uploadPhoto(
         photoBuffer,
         `meal-${Date.now()}.jpg`,
         photo.type

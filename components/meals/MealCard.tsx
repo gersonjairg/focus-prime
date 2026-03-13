@@ -1,12 +1,11 @@
 "use client";
 
 import { Meal } from "@/types";
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import ConfirmModal from "@/components/ConfirmModal";
 import { useToast } from "@/lib/hooks/useToast";
-import { ImageCache } from "@/lib/utils/imageCache";
 
 interface MealCardProps {
   meal: Meal;
@@ -20,43 +19,10 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
-  const [imageUrl, setImageUrl] = useState(meal.photoUrl);
-  const [usingCachedImage, setUsingCachedImage] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
   const { success, error: showError, ToastComponent } = useToast();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-
-  // Intentar usar imagen en caché si está disponible
-  useEffect(() => {
-    const loadCachedImage = async () => {
-      const cached = await ImageCache.get(meal.id);
-      if (cached && cached.data) {
-        // Si tenemos caché local, usarla primero
-        setImageUrl(cached.data);
-        setUsingCachedImage(true);
-        setImageLoaded(true);
-
-        // Intentar cargar la imagen de Drive en segundo plano
-        if (cached.driveUrl) {
-          const img = new Image();
-          img.onload = async () => {
-            // Cuando la imagen de Drive cargue exitosamente, cambiar a ella
-            setImageUrl(cached.driveUrl!);
-            setUsingCachedImage(false);
-            // Eliminar del cache ya que Drive funciona
-            await ImageCache.removeDriveLoaded(meal.id);
-          };
-          img.onerror = () => {
-            // Si Drive falla, mantener la imagen cacheada
-          };
-          img.src = cached.driveUrl;
-        }
-      }
-    };
-
-    loadCachedImage();
-  }, [meal.id]);
 
   const handleDelete = async () => {
     setShowConfirm(false);
@@ -70,8 +36,6 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
 
       if (res.ok) {
         success("Comida eliminada exitosamente");
-        // Limpiar imagen del cache cuando se elimina la comida
-        await ImageCache.remove(meal.id);
         onDelete(meal.id);
       } else {
         showError("Error al eliminar la comida");
@@ -85,21 +49,15 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
   };
 
   const handleImageError = () => {
-    // Si estamos usando imagen cacheada, no hacer retry ni mostrar error
-    if (usingCachedImage) {
-      return;
-    }
+    // Retry up to 3 times with short delays
+    if (retryCount < 3) {
+      const delay = 1000; // 1 second
 
-    // Retry up to 5 times with longer delays for Google Drive processing
-    if (retryCount < 5 && meal.photoUrl) {
-      const delay = (retryCount + 1) * 3000; // 3s, 6s, 9s, 12s, 15s
-
-      const photoUrl = meal.photoUrl; // Save for closure
       setTimeout(() => {
         setRetryCount(prev => prev + 1);
-        // Force image reload by adding cache-busting parameter and timestamp
+        // Force image reload by adding timestamp
         const timestamp = Date.now();
-        setImageUrl(`${photoUrl}${photoUrl.includes('?') ? '&' : '?'}retry=${retryCount + 1}&t=${timestamp}`);
+        setImageLoaded(false);
       }, delay);
     } else {
       setImageError(true);
@@ -168,7 +126,7 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
           )}
           <div className="relative h-full">
             <img
-              src={imageUrl}
+              src={meal.photoUrl}
               alt={meal.description || "Meal"}
               className={`w-full h-full object-cover transition-opacity ${
                 imageLoaded ? "opacity-100" : "opacity-0"
@@ -176,13 +134,6 @@ export default function MealCard({ meal, onEdit, onDelete }: MealCardProps) {
               onLoad={() => setImageLoaded(true)}
               onError={handleImageError}
             />
-            {usingCachedImage && imageLoaded && (
-              <div className="absolute top-2 left-2 p-1 bg-black/50 backdrop-blur-sm rounded-full border border-white/60">
-                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-              </div>
-            )}
             {imageError && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-500 bg-[#232323]">
                 <svg className="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

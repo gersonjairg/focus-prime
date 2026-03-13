@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { SheetsService } from "@/lib/google/sheets";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 import { Workout } from "@/types";
 
 export async function GET(req: NextRequest) {
@@ -68,12 +68,12 @@ export async function POST(req: NextRequest) {
     // Ensure Workouts sheet exists
     await sheetsService.getOrCreateSheet(spreadsheetId, "Workouts");
 
-    // Upload photo if provided
+    // Upload photo to R2 if provided
     let photoUrl = "";
     if (photo) {
-      const driveService = new DriveService(session.accessToken);
+      const r2Service = new R2Service();
       const buffer = await photo.arrayBuffer();
-      photoUrl = await driveService.uploadPhoto(
+      photoUrl = await r2Service.uploadPhoto(
         Buffer.from(buffer),
         `workout_${Date.now()}.jpg`,
         photo.type

@@ -1,8 +1,7 @@
 "use client";
 
 import { Checkup } from "@/types";
-import { useState, useEffect } from "react";
-import { ImageCache } from "@/lib/utils/imageCache";
+import { useState } from "react";
 import ConfirmModal from "@/components/ConfirmModal";
 import { useToast } from "@/lib/hooks/useToast";
 
@@ -17,50 +16,10 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
   const [loadedImages, setLoadedImages] = useState<Set<number>>(new Set());
   const [errorImages, setErrorImages] = useState<Set<number>>(new Set());
   const [retryCount, setRetryCount] = useState<Record<number, number>>({});
-  const [imageUrls, setImageUrls] = useState<string[]>(checkup.photos);
-  const [cachedImages, setCachedImages] = useState<Set<number>>(new Set());
   const [showMenu, setShowMenu] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { success, error: showError, ToastComponent } = useToast();
-
-  // Cargar imágenes desde caché al montar
-  useEffect(() => {
-    const loadCachedImages = async () => {
-      const newUrls = [...checkup.photos];
-      const newCached = new Set<number>();
-
-      for (let i = 0; i < checkup.photos.length; i++) {
-        const photoId = `${checkup.id}-photo-${i}`;
-        const cached = await ImageCache.get(photoId);
-
-        if (cached && cached.data) {
-          newUrls[i] = cached.data;
-          newCached.add(i);
-          setLoadedImages(prev => new Set(prev).add(i));
-
-          // Intentar cargar desde Drive en segundo plano
-          if (cached.driveUrl) {
-            const img = new Image();
-            img.onload = async () => {
-              newUrls[i] = cached.driveUrl!;
-              setImageUrls([...newUrls]);
-              newCached.delete(i);
-              setCachedImages(new Set(newCached));
-              // Eliminar del cache cuando Drive carga
-              await ImageCache.remove(photoId);
-            };
-            img.src = cached.driveUrl;
-          }
-        }
-      }
-
-      setImageUrls(newUrls);
-      setCachedImages(newCached);
-    };
-
-    loadCachedImages();
-  }, [checkup.id, checkup.photos]);
 
   const handleImageLoad = (idx: number) => {
     setLoadedImages(prev => new Set(prev).add(idx));
@@ -69,18 +28,17 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
   const handleImageError = (idx: number) => {
     const currentRetries = retryCount[idx] || 0;
 
-    // Retry up to 5 times with longer delays for Google Drive processing
-    if (currentRetries < 5) {
-      const delay = (currentRetries + 1) * 3000; // 3s, 6s, 9s, 12s, 15s
+    // Retry up to 3 times with short delays
+    if (currentRetries < 3) {
+      const delay = 1000; // 1 second
 
       setTimeout(() => {
         setRetryCount(prev => ({ ...prev, [idx]: currentRetries + 1 }));
-        // Force image reload by updating URL with timestamp
-        setImageUrls(prev => {
-          const newUrls = [...prev];
-          const timestamp = Date.now();
-          newUrls[idx] = `${checkup.photos[idx]}${checkup.photos[idx].includes('?') ? '&' : '?'}retry=${currentRetries + 1}&t=${timestamp}`;
-          return newUrls;
+        // Force image reload by removing and re-adding from loaded set
+        setLoadedImages(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(idx);
+          return newSet;
         });
       }, delay);
     } else {
@@ -100,13 +58,6 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
 
       if (res.ok) {
         success("Checkup eliminado exitosamente");
-
-        // Limpiar imágenes del cache
-        for (let i = 0; i < checkup.photos.length; i++) {
-          const photoId = `${checkup.id}-photo-${i}`;
-          await ImageCache.remove(photoId);
-        }
-
         onDelete(checkup.id);
       } else {
         showError("Error al eliminar el checkup");
@@ -200,7 +151,7 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
                 </div>
               )}
               <img
-                src={imageUrls[idx]}
+                src={checkup.photos[idx]}
                 alt={`Progreso ${idx + 1}`}
                 className={`w-full h-full object-cover ${!loadedImages.has(idx) ? 'opacity-0' : 'opacity-100'} transition-opacity`}
                 onLoad={() => handleImageLoad(idx)}
@@ -213,14 +164,6 @@ export default function CheckupCard({ checkup, onClick, onEdit, onDelete }: Chec
                   </svg>
                   <span className="text-xs leading-tight">Imagen en procesamiento</span>
                   <span className="text-xs mt-0.5 leading-tight">Intenta recargar más tarde</span>
-                </div>
-              )}
-              {/* Indicador de sincronización */}
-              {cachedImages.has(idx) && loadedImages.has(idx) && (
-                <div className="absolute top-1 left-1 p-0.5 bg-black/50 backdrop-blur-sm rounded-full border border-white/60">
-                  <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
                 </div>
               )}
               {idx === 3 && checkup.photos.length > 4 && (

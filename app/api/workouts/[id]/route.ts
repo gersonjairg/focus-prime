@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { SheetsService } from "@/lib/google/sheets";
-import { DriveService } from "@/lib/google/drive";
+import { R2Service } from "@/lib/cloudflare/r2";
 import { Workout } from "@/types";
 
 export async function PUT(
@@ -31,12 +31,22 @@ export async function PUT(
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
 
-    // Upload new photo if provided
+    // Upload new photo to R2 if provided
     let photoUrl = existingPhotoUrl;
     if (photo) {
-      const driveService = new DriveService(session.accessToken);
+      const r2Service = new R2Service();
       const buffer = await photo.arrayBuffer();
-      photoUrl = await driveService.uploadPhoto(
+
+      // Delete old photo if exists
+      if (existingPhotoUrl) {
+        try {
+          await r2Service.deletePhoto(existingPhotoUrl);
+        } catch (error) {
+          console.error("Error deleting old photo:", error);
+        }
+      }
+
+      photoUrl = await r2Service.uploadPhoto(
         Buffer.from(buffer),
         `workout_${Date.now()}.jpg`,
         photo.type
@@ -83,6 +93,20 @@ export async function DELETE(
     const { id } = await params;
     const sheetsService = new SheetsService(session.accessToken);
     const spreadsheetId = await sheetsService.getOrCreateSpreadsheet();
+
+    // Get workout to find photo URL before deleting
+    const workouts = await sheetsService.getWorkouts(spreadsheetId);
+    const workout = workouts.find(w => w.id === id);
+
+    // Delete photo from R2 if exists
+    if (workout?.photoUrl) {
+      try {
+        const r2Service = new R2Service();
+        await r2Service.deletePhoto(workout.photoUrl);
+      } catch (error) {
+        console.error("Error deleting photo from R2:", error);
+      }
+    }
 
     await sheetsService.deleteWorkout(spreadsheetId, id);
 
