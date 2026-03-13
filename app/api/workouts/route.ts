@@ -19,24 +19,7 @@ export async function GET(req: NextRequest) {
     await sheetsService.getOrCreateSheet(spreadsheetId, "Workouts");
 
     // Fetch workouts data
-    const response = await sheetsService.sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: "Workouts!A2:J",
-    });
-
-    const rows = response.data.values || [];
-    const workouts: Workout[] = rows.map((row) => ({
-      id: row[0],
-      date: row[1],
-      time: row[2],
-      type: row[3] as 'strength' | 'cardio',
-      duration: parseInt(row[4]) || 0,
-      intensity: row[5] as 'low' | 'medium' | 'high',
-      description: row[6] || "",
-      photoUrl: row[7] || undefined,
-      calories: row[8] ? parseInt(row[8]) : undefined,
-      notes: row[9] || undefined,
-    }));
+    const workouts = await sheetsService.getWorkouts(spreadsheetId);
 
     // Filter by date range if provided
     const { searchParams } = new URL(req.url);
@@ -111,28 +94,8 @@ export async function POST(req: NextRequest) {
       notes: notes || undefined,
     };
 
-    // Append to sheet
-    await sheetsService.sheets.spreadsheets.values.append({
-      spreadsheetId,
-      range: "Workouts!A:J",
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [
-          [
-            workout.id,
-            workout.date,
-            workout.time,
-            workout.type,
-            workout.duration,
-            workout.intensity,
-            workout.description,
-            workout.photoUrl || "",
-            workout.calories || "",
-            workout.notes || "",
-          ],
-        ],
-      },
-    });
+    // Add workout using service method
+    await sheetsService.addWorkout(spreadsheetId, workout);
 
     return NextResponse.json(workout);
   } catch (error) {
